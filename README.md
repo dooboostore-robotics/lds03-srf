@@ -23,18 +23,18 @@ Topic and frame are constructor arguments of `Lds03Sensor`.
 ## Requirements
 
 - C++20, CMake ≥ 3.25, Linux or macOS (POSIX serial)
-- [srf](https://github.com/dooboostore-robotics/srf) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
+- [srf-engine](https://github.com/dooboostore-robotics/srf-engine) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
 
 ## Use it in your srf project
 
-Add it next to srf (for example as a git submodule) and pull it in after `srf/engine`:
+Add it next to srf-engine (for example as a git submodule) and pull it in after the engine:
 
 ```bash
 git submodule add https://github.com/dooboostore-robotics/lds03-srf.git lds03-srf
 ```
 
 ```cmake
-add_subdirectory(../srf/engine srf_build)
+add_subdirectory(../srf-engine srf_engine_build)
 add_subdirectory(../lds03-srf lds03_srf_build)
 target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```
@@ -74,7 +74,7 @@ Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a ref
 ## Build and test on its own
 
 ```bash
-cmake -S . -B build -DSRF_DIR=/path/to/srf
+cmake -S . -B build          # finds srf-engine next to this repo, or -DSRF_ENGINE_DIR=/path/to/srf-engine
 cmake --build build -j
 ctest --test-dir build
 ```

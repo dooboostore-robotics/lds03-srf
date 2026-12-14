@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). No version has been released yet.
+
+## [Unreleased]
+
+### Added
+
+- `lds03_srf::Lds03Node`: one node that starts the lidar and registers its scan sensor with `context.sensors()`, configured through srf parameters.
+- Device: `Lds03Device` (USB2LDS serial port, motor start, reader thread, reconnect on unplug) behind the `LdsDevice` interface, so a simulator stand-in can be plugged in.
+- `LdsParser`: pure packet parser, bytes in, one 360-beam ring out.
+- `Lds03Sensor`: sensor node that publishes `srf::msgs::LaserScan`.
+- udev rule for the adapter.
+- Tests (`lds03_srf_tests`): parser (including reverse direction) and node.
