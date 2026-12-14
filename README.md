@@ -20,42 +20,108 @@ It ships both layers you need on a robot:
 
 Topic and frame are constructor arguments of `Lds03Sensor`.
 
-## Quick start
+## Getting started
 
-One command line — srf-engine is fetched automatically on the first configure if it is not next to this repo:
+Copy the blocks in order. Each one was run as written on macOS and on clean Ubuntu 24.04 and 26.04 machines — no lidar needed.
+
+### 1. Prerequisites
+
+CMake 3.25 or newer, a C++20 compiler, git and zlib (for srf-engine). The driver itself uses only POSIX serial calls.
+
+**macOS** — the Xcode Command Line Tools (compiler, git, zlib) and [Homebrew](https://brew.sh) for CMake:
+
+```bash
+xcode-select --install
+brew install cmake
+```
+
+**Ubuntu 24.04 / 26.04**:
+
+```bash
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev
+```
+
+Tested with Apple Clang 21 (Xcode 27) + CMake 3.28 on macOS, GCC 13 + CMake 3.28 (Ubuntu 24.04) and GCC 15 + CMake 4.2 (Ubuntu 26.04).
+
+### 2. Get the source
 
 ```bash
 git clone https://github.com/dooboostore-robotics/lds03-srf.git && cd lds03-srf
-cmake -S . -B build && cmake --build build -j && ctest --test-dir build
 ```
 
-## Requirements
+### 3. Configure
 
-- C++20, CMake ≥ 3.25, Linux or macOS (POSIX serial)
-- [srf-engine](https://github.com/dooboostore-robotics/srf-engine) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+```
 
-## Use it in your srf project
+The driver needs [srf-engine](https://github.com/dooboostore-robotics/srf-engine). If a checkout sits next to this repo (`../srf-engine`, or `-DSRF_ENGINE_DIR=/path`) it is used; otherwise the first configure downloads it from GitHub (`-DSRF_ENGINE_GIT_TAG=main`), so it needs network access. For faster builds add `-G Ninja` (`brew install ninja` / `sudo apt install ninja-build`).
+
+### 4. Build
+
+```bash
+cmake --build build -j
+```
+
+### 5. Test
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+You should see `100% tests passed, 0 tests failed out of 1` (`lds03_srf_tests`: packet parser, checksum, angle mapping, the node).
+
+### 6. Try it
+
+```bash
+SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
+```
+
+This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body and unregisters on destruction. You should see `[ OK ] lds03_node_registers_publishes_and_unregisters`, `[ OK ] lds03_node_body_filter_from_parameters` and `all tests passed (2 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Device` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
+
+### 7. Use it in your project
 
 With CMake's FetchContent — nothing to clone by hand (srf-engine comes along unless your project already has `srf::core`):
 
 ```cmake
+cmake_minimum_required(VERSION 3.25)
+project(my_robot LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+
 include(FetchContent)
-FetchContent_Declare(lds03_srf GIT_REPOSITORY https://github.com/dooboostore-robotics/lds03-srf.git GIT_TAG main)
+FetchContent_Declare(lds03_srf GIT_REPOSITORY https://github.com/dooboostore-robotics/lds03-srf.git GIT_TAG main GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(lds03_srf)
+
+add_executable(my_robot main.cpp)
 target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```
 
-Or as a git submodule next to srf-engine (what [srf-examples](https://github.com/dooboostore-robotics/srf-examples) does):
+Or as git submodules under `libs/` (what [srf-examples](https://github.com/dooboostore-robotics/srf-examples) does), engine first:
 
 ```bash
-git submodule add https://github.com/dooboostore-robotics/lds03-srf.git lds03-srf
+git submodule add https://github.com/dooboostore-robotics/srf-engine.git libs/srf-engine
+git submodule add https://github.com/dooboostore-robotics/lds03-srf.git libs/lds03-srf
 ```
 
 ```cmake
-add_subdirectory(../srf-engine srf_engine_build)
-add_subdirectory(../lds03-srf lds03_srf_build)
+add_subdirectory(libs/srf-engine)
+add_subdirectory(libs/lds03-srf)
 target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```
+
+`GIT_TAG main` follows the latest commit; pin a commit hash for reproducible builds. The code to create the node is in the next section.
+
+### 8. Troubleshooting
+
+- **`CMake 3.25 or higher is required`** — your CMake is too old (Ubuntu 22.04 ships 3.22). Install a newer one from [Kitware's APT repository](https://apt.kitware.com/) or with `pip install cmake`.
+- **The first configure hangs or fails at `srf_engine`** — it is cloning srf-engine from GitHub. Check the network/proxy, or clone it yourself next to this repo (`git clone https://github.com/dooboostore-robotics/srf-engine.git ../srf-engine`) and configure again.
+- **`Permission denied` opening `/dev/ttyUSB0` on Linux** — add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again) or install the [udev rule](#stable-device-name-udev).
+- **No scans, `bad_packets` keeps rising** — wrong port or another program has it open; check the `diagnostics` topic (`srf topic echo diagnostics`).
+- **Strange errors after switching compilers or CMake versions** — configure into a new build directory or delete `build/`.
+
+## Use it in your srf project
+
+Add the library to your build as in [Getting started › 7](#7-use-it-in-your-project), then create the node:
 
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
@@ -123,14 +189,6 @@ This repo's own `CMakeLists.txt` also ends with `add_subdirectory(viz)`, which b
 ## Simulator
 
 Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
-
-## Build and test on its own
-
-```bash
-cmake -S . -B build          # srf-engine: next to this repo, -DSRF_ENGINE_DIR=/path, or fetched from GitHub (-DSRF_ENGINE_GIT_TAG=main)
-cmake --build build -j
-ctest --test-dir build
-```
 
 ## Layout
 
