@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "srf/msgs.hpp"
+#include "srf_engine/msgs.hpp"
 
 #include "lds03_srf/lds_device.hpp"
 
@@ -68,7 +68,7 @@ class Lds03Device final : public LdsDevice {
   [[nodiscard]] bool is_connected() const override { return connected_.load(); }
 
   // Fills header.stamp only. frame_id/topic are set by the Sensor layer.
-  [[nodiscard]] std::optional<srf::msgs::LaserScan> take_scan(double stamp) override;
+  [[nodiscard]] std::optional<srf_engine::msgs::LaserScan> take_scan(double stamp) override;
   [[nodiscard]] std::uint64_t scans() const override { return scans_.load(); }
   [[nodiscard]] std::uint64_t bad_packets() const override { return parser_.bad_packets(); }
   [[nodiscard]] double scan_age() const override;

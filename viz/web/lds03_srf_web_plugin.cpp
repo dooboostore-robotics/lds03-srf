@@ -25,12 +25,12 @@ std::string module_path(const std::string& status_name) {
 Lds03WebPlugin::Lds03WebPlugin(const std::string& status_name)
     : VizWebPlugin({"lds03", "LDS-03", module_path(status_name)}) {}
 
-void Lds03WebPlugin::configure(srf::viz_web::VizWebHost& host) {
+void Lds03WebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(LDS03_SRF_VIZ_WEB_WWW);
-  host.add_topic({"scan", srf::net::Kind::Scan, srf::QOS_SENSOR_DATA});  // the polar plot
+  host.add_topic({"scan", srf_engine::net::Kind::Scan, srf_engine::QOS_SENSOR_DATA});  // the polar plot
 }
 
-void register_web_plugin(srf::viz_web::VizWebPluginRegistry& registry, std::string status_name) {
+void register_web_plugin(srf_viz::web::VizWebPluginRegistry& registry, std::string status_name) {
   registry.add("lds03", [status_name] { return std::make_unique<Lds03WebPlugin>(status_name); });
 }
 

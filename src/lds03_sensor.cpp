@@ -5,13 +5,13 @@
 #include <utility>
 
 #include "lds03_srf/lds_device.hpp"
-#include "srf/qos.hpp"
+#include "srf_engine/qos.hpp"
 
 namespace lds03_srf {
 
-Lds03Sensor::Lds03Sensor(srf::Context& context, LdsDevice& device, std::string topic,
+Lds03Sensor::Lds03Sensor(srf_engine::Context& context, LdsDevice& device, std::string topic,
                          std::string frame_id)
-    : srf::sensor::Sensor(context), device_(device), topic_(std::move(topic)),
+    : srf_engine::sensor::Sensor(context), device_(device), topic_(std::move(topic)),
       frame_id_(std::move(frame_id)) {}
 
 bool Lds03Sensor::is_connected() const { return device_.is_connected(); }
@@ -39,8 +39,8 @@ bool Lds03Sensor::read(double time, double period) {
       }
     }
     if (!topic_.empty()) {
-      context().topics().publish<srf::msgs::LaserScan>(topic_, std::move(*scan),
-                                                        srf::QOS_SENSOR_DATA);
+      context().topics().publish<srf_engine::msgs::LaserScan>(topic_, std::move(*scan),
+                                                        srf_engine::QOS_SENSOR_DATA);
     }
   }
   return device_.is_connected() && device_.scan_age() <= 1.0;

@@ -15,9 +15,9 @@
 #include <mutex>
 #include <optional>
 
-#include "srf/msgs.hpp"
-#include "srf/node.hpp"
-#include "srf/viz/viz_model.hpp"
+#include "srf_engine/msgs.hpp"
+#include "srf_engine/node.hpp"
+#include "srf_viz/qt/viz_model.hpp"
 
 namespace lds03_srf::viz {
 
@@ -37,7 +37,7 @@ const char* level_color(int level) { return level <= 0 ? "#54d18c" : level == 1 
 class PolarPlot final : public QWidget {
  public:
   explicit PolarPlot(QWidget* parent) : QWidget(parent) { setMinimumSize(160, 160); }
-  void set_scan(std::shared_ptr<const srf::msgs::LaserScan> scan) {
+  void set_scan(std::shared_ptr<const srf_engine::msgs::LaserScan> scan) {
     if (scan == scan_) return;
     scan_ = std::move(scan);
     update();
@@ -66,7 +66,7 @@ class PolarPlot final : public QWidget {
   }
 
  private:
-  std::shared_ptr<const srf::msgs::LaserScan> scan_;
+  std::shared_ptr<const srf_engine::msgs::LaserScan> scan_;
 };
 
 }  // namespace
@@ -74,7 +74,7 @@ class PolarPlot final : public QWidget {
 // Written by the subscription callback (engine thread), read by the Qt timer.
 struct Lds03QtPlugin::State {
   std::mutex mutex;
-  std::optional<srf::msgs::DiagnosticStatus> status;
+  std::optional<srf_engine::msgs::DiagnosticStatus> status;
   Clock::time_point at{};
 };
 
@@ -83,11 +83,11 @@ Lds03QtPlugin::Lds03QtPlugin(std::string status_name)
       status_name_(std::move(status_name)),
       state_(std::make_shared<State>()) {}
 
-void Lds03QtPlugin::initialize(srf::viz::VizHost& host) {
+void Lds03QtPlugin::initialize(srf_viz::qt::VizHost& host) {
   host_ = &host;
-  host.model().node().subscribe<srf::msgs::DiagnosticArray>(
+  host.model().node().subscribe<srf_engine::msgs::DiagnosticArray>(
       "diagnostics",
-      [state = state_, name = status_name_](const srf::msgs::DiagnosticArray& array) {
+      [state = state_, name = status_name_](const srf_engine::msgs::DiagnosticArray& array) {
         for (const auto& status : array.status) {
           if (status.name != name) continue;
           std::lock_guard<std::mutex> lock(state->mutex);
@@ -95,7 +95,7 @@ void Lds03QtPlugin::initialize(srf::viz::VizHost& host) {
           state->at = Clock::now();
         }
       },
-      srf::QOS_DEFAULT);
+      srf_engine::QOS_DEFAULT);
 
   dock_ = new QDockWidget("LDS-03", &host.window());
   dock_->setObjectName("lds03Dock");
@@ -136,7 +136,7 @@ void Lds03QtPlugin::shutdown() {
 
 void Lds03QtPlugin::refresh() {
   static_cast<PolarPlot*>(plot_)->set_scan(host_->model().scan());
-  std::optional<srf::msgs::DiagnosticStatus> status;
+  std::optional<srf_engine::msgs::DiagnosticStatus> status;
   bool stale = true;
   {
     std::lock_guard<std::mutex> lock(state_->mutex);
@@ -159,7 +159,7 @@ void Lds03QtPlugin::refresh() {
   port_->setText(QString("%1 · connected %2").arg(value(values, "port"), value(values, "connected")));
 }
 
-void register_qt_plugin(srf::viz::VizPluginRegistry& registry, std::string status_name) {
+void register_qt_plugin(srf_viz::qt::VizPluginRegistry& registry, std::string status_name) {
   registry.add("lds03", [status_name] { return std::make_unique<Lds03QtPlugin>(status_name); });
 }
 

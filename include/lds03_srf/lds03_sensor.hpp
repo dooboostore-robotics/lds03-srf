@@ -4,8 +4,8 @@
 #include <mutex>
 #include <string>
 
-#include "srf/context.hpp"
-#include "srf/sensor/sensor.hpp"
+#include "srf_engine/context.hpp"
+#include "srf_engine/sensor/sensor.hpp"
 
 namespace lds03_srf {
 
@@ -20,9 +20,9 @@ struct BodyFilter {
 };
 
 // Sensor logic layer for LDS-03. Takes scans from the physical device and publishes them as a topic.
-class Lds03Sensor final : public srf::sensor::Sensor {
+class Lds03Sensor final : public srf_engine::sensor::Sensor {
  public:
-  Lds03Sensor(srf::Context& context, LdsDevice& device, std::string topic = "scan",
+  Lds03Sensor(srf_engine::Context& context, LdsDevice& device, std::string topic = "scan",
               std::string frame_id = "base_scan");
 
   [[nodiscard]] bool is_connected() const override;

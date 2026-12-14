@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "srf/viz_web/viz_web_plugins.hpp"
+#include "srf_viz/web/viz_web_plugins.hpp"
 
 namespace lds03_srf::viz {
 
@@ -11,13 +11,13 @@ namespace lds03_srf::viz {
 // bad packets, scan age — and a polar plot of the latest scan. configure() also forwards "scan" (diagnostics is
 // forwarded by the gateway by default).
 // A status_name other than the default reaches the module as ?status=<name>.
-class Lds03WebPlugin final : public srf::viz_web::VizWebPlugin {
+class Lds03WebPlugin final : public srf_viz::web::VizWebPlugin {
  public:
   explicit Lds03WebPlugin(const std::string& status_name = "LDS-03");
-  void configure(srf::viz_web::VizWebHost& host) override;
+  void configure(srf_viz::web::VizWebHost& host) override;
 };
 
 // Adds the plugin as "lds03".
-void register_web_plugin(srf::viz_web::VizWebPluginRegistry& registry, std::string status_name = "LDS-03");
+void register_web_plugin(srf_viz::web::VizWebPluginRegistry& registry, std::string status_name = "LDS-03");
 
 }  // namespace lds03_srf::viz

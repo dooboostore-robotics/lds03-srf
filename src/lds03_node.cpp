@@ -4,9 +4,9 @@
 
 #include "lds03_srf/lds03_sensor.hpp"
 #include "lds03_srf/lds_device.hpp"
-#include "srf/msgs.hpp"
-#include "srf/sensor/sensor_manager.hpp"
-#include "srf/util/strings.hpp"
+#include "srf_engine/msgs.hpp"
+#include "srf_engine/sensor/sensor_manager.hpp"
+#include "srf_engine/util/strings.hpp"
 
 namespace lds03_srf {
 
@@ -15,19 +15,19 @@ bool positive(double value) { return value > 0.0; }
 bool valid_box(const std::vector<double>& box) {
   return box.empty() || (box.size() == 4 && box[0] < box[1] && box[2] < box[3]);
 }
-void add_value(srf::msgs::DiagnosticStatus& status, std::string key, std::string value) {
-  status.values.push_back(srf::msgs::KeyValue{std::move(key), std::move(value)});
+void add_value(srf_engine::msgs::DiagnosticStatus& status, std::string key, std::string value) {
+  status.values.push_back(srf_engine::msgs::KeyValue{std::move(key), std::move(value)});
 }
 }  // namespace
 
-Lds03Node::Lds03Node(srf::Context& context, std::unique_ptr<LdsDevice> device, std::string name,
-                     std::map<std::string, srf::ParamValue> parameters)
+Lds03Node::Lds03Node(srf_engine::Context& context, std::unique_ptr<LdsDevice> device, std::string name,
+                     std::map<std::string, srf_engine::ParamValue> parameters)
     : Lds03Node(context, *device, std::move(name), std::move(parameters)) {
   owned_ = std::move(device);
 }
 
-Lds03Node::Lds03Node(srf::Context& context, LdsDevice& device, std::string name,
-                     std::map<std::string, srf::ParamValue> parameters)
+Lds03Node::Lds03Node(srf_engine::Context& context, LdsDevice& device, std::string name,
+                     std::map<std::string, srf_engine::ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)), device_(device) {
   const std::string topic = declare_parameter<std::string>("topic", "scan");
   const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan");
@@ -67,7 +67,7 @@ void Lds03Node::apply_body_filter() {
 }
 
 void Lds03Node::publish_diagnostics() {
-  srf::msgs::DiagnosticStatus status;
+  srf_engine::msgs::DiagnosticStatus status;
   status.name = diagnostics_name_.value();
   status.hardware_id = hardware_id_.value().empty() ? device_.port() : hardware_id_.value();
   const double scan_age = device_.scan_age();
@@ -85,8 +85,8 @@ void Lds03Node::publish_diagnostics() {
   add_value(status, "port", device_.port());
   add_value(status, "scans", std::to_string(device_.scans()));
   add_value(status, "bad_packets", std::to_string(device_.bad_packets()));
-  add_value(status, "scan_age", srf::strings::fixed(scan_age));
-  srf::msgs::DiagnosticArray array;
+  add_value(status, "scan_age", srf_engine::strings::fixed(scan_age));
+  srf_engine::msgs::DiagnosticArray array;
   array.header.stamp = now();
   array.status.push_back(std::move(status));
   publish("diagnostics", std::move(array));

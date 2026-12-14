@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.25)
 project(lds03_srf VERSION 0.0.1 LANGUAGES CXX)
 
-# srf::core comes from the parent project, a srf-engine checkout (default: next to this repo),
+# srf_engine::srf_engine comes from the parent project, a srf-engine checkout (default: next to this repo),
 # or — when neither is there — GitHub, fetched once on the first configure (SRF_ENGINE_GIT_TAG).
-if(NOT TARGET srf::core)
+if(NOT TARGET srf_engine::srf_engine)
   set(SRF_ENGINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../srf-engine" CACHE PATH "srf-engine checkout (fetched from GitHub when missing)")
   set(SRF_ENGINE_GIT_TAG "main" CACHE STRING "srf-engine branch or tag to fetch when there is no checkout")
   set(CMAKE_CXX_STANDARD 20)
@@ -29,10 +29,10 @@ add_library(lds03_srf STATIC
   src/lds03_node.cpp)
 add_library(lds03_srf::lds03_srf ALIAS lds03_srf)
 target_include_directories(lds03_srf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(lds03_srf PUBLIC srf::core)
+target_link_libraries(lds03_srf PUBLIC srf_engine::srf_engine)
 
 if(LDS03_SRF_BUILD_TESTS)
-  get_target_property(SRF_ENGINE_SOURCE_DIR srf_core SOURCE_DIR)  # the engine's test framework (srf-engine/tests)
+  get_target_property(SRF_ENGINE_SOURCE_DIR srf_engine SOURCE_DIR)  # the engine's test framework (srf-engine/tests)
   enable_testing()
   add_executable(lds03_srf_tests tests/test_lds03_parser.cpp tests/test_lds03_node.cpp ${SRF_ENGINE_SOURCE_DIR}/tests/test_main.cpp)
   target_include_directories(lds03_srf_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
