@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Viewer plugins for srf-viz (`viz/`): Qt `lds03_srf::viz_qt`, terminal `lds03_srf::viz_tui` and web `lds03_srf::viz_web` (`plugins/lds03.js`) — the driver's diagnostics status at a glance; built only where the srf-viz targets exist.
 - Body filter moved from the device to the sensor layer and made configurable: node parameters `body_filter`, `body_box`, `mount_x` (changeable at run time); off by default — the robot-specific box now comes from the app.
 - `Lds03Node` publishes its health on `diagnostics`.
 

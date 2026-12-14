@@ -81,6 +81,27 @@ sudo cp udev/99-tb3-lidar.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lidar
 ```
 
+## Viewer plugins
+
+Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-viz) viewers — Qt, terminal and web — showing the lidar's `diagnostics` status (from `Lds03Node`): level and message, **scans, bad packets, scan age**, port; the Qt and web panels also draw a small polar plot of the latest `scan`. "no data" when nothing arrived for 3 s. They only read topics, never the device, so they work from a viewer on another machine.
+
+| Viewer | Library (`viz/`) | Register in the viewer's main | Plugin id |
+|---|---|---|---|
+| Qt | `lds03_srf::viz_qt` (`viz/qt/lds03_srf_qt_plugin.hpp`) | `lds03_srf::viz::register_qt_plugin(registry);` | `lds03` (dock "LDS-03") |
+| Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_srf_tui_plugin.hpp`) | `lds03_srf::viz::register_tui_plugin(registry);` | `lds03` (tab "LDS-03") |
+| Web | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
+
+Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf::viz_web::VizWebPlugin`: its `configure()` adds this repo's `viz/web/www` (holding `plugins/lds03.js`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
+
+Each library is built only where its srf-viz target exists (`srf::viz`, `srf::viz_tui`, `srf::viz_web`). The viewer apps are built inside the srf-viz build, which does not add this driver, so an app viewer adds `viz/` itself — adding it more than once is safe:
+
+```cmake
+add_subdirectory(<path>/lds03-srf/viz ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_viz)
+target_link_libraries(my_viz_web PRIVATE lds03_srf::viz_web)   # or lds03_srf::viz_qt · lds03_srf::viz_tui
+```
+
+This repo's own `CMakeLists.txt` also ends with `add_subdirectory(viz)`, which builds the plugins when srf-viz was added before the driver. Example: srf-examples' `recycling-ws/viz/web`, `default-ws/viz/web` and `default-ws/viz/qt`.
+
 ## Simulator
 
 Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
@@ -100,6 +121,7 @@ include/lds03_srf/   lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sen
 src/                 lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
+viz/                 viewer plugins: qt/ tui/ web/ (+ web/www/plugins/lds03.js) — see "Viewer plugins"
 ```
 
 ## License
