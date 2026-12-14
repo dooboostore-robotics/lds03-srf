@@ -1,11 +1,12 @@
 # lds03-srf
 
-ROBOTIS **LDS-03** 2D lidar (COIN-D4 module, the TurtleBot3 lidar) driver for [srf](https://github.com/dooboostore-develop/srf), the ROS 2–style C++ robotics framework.
+ROBOTIS **LDS-03** 2D lidar (COIN-D4 module, the TurtleBot3 lidar) driver for [srf](https://github.com/dooboostore-robotics/srf), the ROS 2–style C++ robotics framework.
 
 It ships both layers you need on a robot:
 
 | Layer | Class | What it does |
 |---|---|---|
+| **Node** | `lds03_srf::Lds03Node` | **The one thing to create.** Starts the lidar, creates the sensor below and registers it with `context.sensors()`; unregisters on destruction. Configured through srf parameters. |
 | Device | `lds03_srf::Lds03Device` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
 | Device interface | `lds03_srf::LdsDevice` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
 | Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
@@ -22,14 +23,14 @@ Topic and frame are constructor arguments of `Lds03Sensor`.
 ## Requirements
 
 - C++20, CMake ≥ 3.25, Linux or macOS (POSIX serial)
-- [srf](https://github.com/dooboostore-develop/srf) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
+- [srf](https://github.com/dooboostore-robotics/srf) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
 
 ## Use it in your srf project
 
 Add it next to srf (for example as a git submodule) and pull it in after `srf/engine`:
 
 ```bash
-git submodule add https://github.com/dooboostore-develop/lds03-srf.git lds03-srf
+git submodule add https://github.com/dooboostore-robotics/lds03-srf.git lds03-srf
 ```
 
 ```cmake
@@ -40,13 +41,14 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
-#include "lds03_srf/lds03_sensor.hpp"
+#include "lds03_srf/lds03_node.hpp"
 
-lds03_srf::Lds03Device lidar("");          // "" = /dev/tb3_lidar if it exists, else /dev/ttyUSB0
-lidar.start();
-lds03_srf::Lds03Sensor scan(context, lidar, "scan", "base_scan");
-sensors.add(scan, "lds03_scan", 0.1);      // srf::sensor::SensorManager, 10 Hz
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
+// ...create your other nodes, then run the hardware loops once:
+context.sensors().start();
 ```
+
+Node parameters: `topic` (`scan`), `frame_id` (`base_scan`), `period` (`0.1` s).
 
 `Lds03Device(port, mount_x, reverse, body_filter, baud)`:
 
@@ -67,7 +69,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lid
 
 ## Simulator
 
-Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand it to the same `Lds03Sensor`. The rest of the robot code can't tell the difference.
+Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
 
 ## Build and test on its own
 
@@ -80,9 +82,9 @@ ctest --test-dir build
 ## Layout
 
 ```
-include/lds03_srf/   lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
-src/                 lds03_device.cpp  lds03_sensor.cpp
-tests/               test_lds03_parser.cpp
+include/lds03_srf/   lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
+src/                 lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
+tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 ```
 
