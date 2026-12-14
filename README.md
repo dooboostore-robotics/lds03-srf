@@ -10,7 +10,7 @@ It ships both layers you need on a robot:
 | Device | `lds03_srf::Lds03Device` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
 | Device interface | `lds03_srf::LdsDevice` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
 | Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
-| Sensor node | `lds03_srf::Lds03Sensor` | An `srf::sensor::Sensor` that publishes `srf::msgs::LaserScan`. |
+| Sensor node | `lds03_srf::Lds03Sensor` | An `srf_engine::sensor::Sensor` that publishes `srf_engine::msgs::LaserScan`. |
 
 ## Topics
 
@@ -60,7 +60,7 @@ The driver needs [srf-engine](https://github.com/dooboostore-robotics/srf-engine
 ### 4. Build
 
 ```bash
-cmake --build build -j
+cmake --build build -j 4
 ```
 
 ### 5. Test
@@ -81,7 +81,7 @@ This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/t
 
 ### 7. Use it in your project
 
-With CMake's FetchContent — nothing to clone by hand (srf-engine comes along unless your project already has `srf::core`):
+With CMake's FetchContent — nothing to clone by hand (srf-engine comes along unless your project already has `srf_engine::srf_engine`):
 
 ```cmake
 cmake_minimum_required(VERSION 3.25)
@@ -118,7 +118,7 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 - **`Permission denied` opening `/dev/ttyUSB0` on Linux** — add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again) or install the [udev rule](#stable-device-name-udev).
 - **No scans, `bad_packets` keeps rising** — wrong port or another program has it open; check the `diagnostics` topic (`srf topic echo diagnostics`).
 - **Strange errors after switching compilers or CMake versions** — configure into a new build directory or delete `build/`.
-- **The machine slows to a crawl or the compiler gets killed during the build** — with the default Makefile generator, `-j` without a number starts every compile job at once. Use `cmake --build build -j 4`, or configure with `-G Ninja`, which picks a sensible number by itself.
+- **The machine slows to a crawl or the compiler gets killed during the build** — with the default Makefile generator, `-j` without a number starts every compile job at once, which is why the build commands here say `-j 4`. Raise the number if you have more cores and RAM (about 1 GB per job), or configure with `-G Ninja`, which picks a sensible number by itself.
 
 ## Use it in your srf project
 
@@ -176,9 +176,9 @@ Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-vi
 | Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_srf_tui_plugin.hpp`) | `lds03_srf::viz::register_tui_plugin(registry);` | `lds03` (tab "LDS-03") |
 | Web | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
 
-Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf::viz_web::VizWebPlugin`: its `configure()` adds this repo's `viz/web/www` (holding `plugins/lds03.js`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
+Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf_viz::web::VizWebPlugin`: its `configure()` adds this repo's `viz/web/www` (holding `plugins/lds03.js`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
 
-Each library is built only where its srf-viz target exists (`srf::viz`, `srf::viz_tui`, `srf::viz_web`). The viewer apps are built inside the srf-viz build, which does not add this driver, so an app viewer adds `viz/` itself — adding it more than once is safe:
+Each library is built only where its srf-viz target exists (`srf_viz::qt`, `srf_viz::tui`, `srf_viz::web`). The viewer apps are built inside the srf-viz build, which does not add this driver, so an app viewer adds `viz/` itself — adding it more than once is safe:
 
 ```cmake
 add_subdirectory(<path>/lds03-srf/viz ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_viz)
