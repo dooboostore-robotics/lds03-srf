@@ -4,12 +4,20 @@
 
 #include "lds03_srf/lds03_sensor.hpp"
 #include "lds03_srf/lds_device.hpp"
+#include "srf/msgs.hpp"
 #include "srf/sensor/sensor_manager.hpp"
+#include "srf/util/strings.hpp"
 
 namespace lds03_srf {
 
 namespace {
 bool positive(double value) { return value > 0.0; }
+bool valid_box(const std::vector<double>& box) {
+  return box.empty() || (box.size() == 4 && box[0] < box[1] && box[2] < box[3]);
+}
+void add_value(srf::msgs::DiagnosticStatus& status, std::string key, std::string value) {
+  status.values.push_back(srf::msgs::KeyValue{std::move(key), std::move(value)});
+}
 }  // namespace
 
 Lds03Node::Lds03Node(srf::Context& context, std::unique_ptr<LdsDevice> device, std::string name,
@@ -24,16 +32,64 @@ Lds03Node::Lds03Node(srf::Context& context, LdsDevice& device, std::string name,
   const std::string topic = declare_parameter<std::string>("topic", "scan");
   const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan");
   const double period = declare_parameter<double>("period", 0.1, positive);
+  const auto reapply = [this](const auto&) { apply_body_filter(); };
+  body_filter_ = declare_parameter<bool>("body_filter", false, {}, reapply);
+  body_box_ = declare_parameter<std::vector<double>>("body_box", std::vector<double>{}, valid_box, reapply);
+  mount_x_ = declare_parameter<double>("mount_x", 0.0, {}, reapply);
+  const double diagnostics_period = declare_parameter<double>("diagnostics_period", 1.0, positive);
+  data_timeout_ = declare_parameter<double>("data_timeout", 2.0, positive);
+  diagnostics_name_ = declare_parameter<std::string>("diagnostics_name", "LDS-03");
+  hardware_id_ = declare_parameter<std::string>("hardware_id", "");
+
   device_.start();
   sensor_ = std::make_unique<Lds03Sensor>(context, device_, topic, frame_id);
+  apply_body_filter();
   if (!context.sensors().add(*sensor_, this->name(), period)) {
     logger().warn("Lds03Node: could not register sensor '%s' (name taken?)", this->name().c_str());
   }
+  diagnostics_timer_ = create_timer(diagnostics_period, [this] { publish_diagnostics(); });
 }
 
 Lds03Node::~Lds03Node() {
+  diagnostics_timer_.cancel();
   context().sensors().remove(name());
   device_.stop();
+}
+
+void Lds03Node::apply_body_filter() {
+  if (!sensor_) return;
+  const auto box = body_box_.value();
+  BodyFilter filter;
+  filter.enabled = body_filter_.value() && box.size() == 4;
+  filter.mount_x = mount_x_.value();
+  if (box.size() == 4) filter.box = {box[0], box[1], box[2], box[3]};
+  sensor_->set_body_filter(filter);
+}
+
+void Lds03Node::publish_diagnostics() {
+  srf::msgs::DiagnosticStatus status;
+  status.name = diagnostics_name_.value();
+  status.hardware_id = hardware_id_.value().empty() ? device_.port() : hardware_id_.value();
+  const double scan_age = device_.scan_age();
+  if (!device_.is_connected()) {
+    status.level = 2;
+    status.message = "not connected";
+  } else if (scan_age > data_timeout_.value()) {
+    status.level = 1;
+    status.message = "scan is stale";
+  } else {
+    status.level = 0;
+    status.message = "ok";
+  }
+  add_value(status, "connected", device_.is_connected() ? "true" : "false");
+  add_value(status, "port", device_.port());
+  add_value(status, "scans", std::to_string(device_.scans()));
+  add_value(status, "bad_packets", std::to_string(device_.bad_packets()));
+  add_value(status, "scan_age", srf::strings::fixed(scan_age));
+  srf::msgs::DiagnosticArray array;
+  array.header.stamp = now();
+  array.status.push_back(std::move(status));
+  publish("diagnostics", std::move(array));
 }
 
 }  // namespace lds03_srf

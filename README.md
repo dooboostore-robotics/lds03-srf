@@ -48,16 +48,30 @@ lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>("")
 context.sensors().start();
 ```
 
-Node parameters: `topic` (`scan`), `frame_id` (`base_scan`), `period` (`0.1` s).
+| Node parameter | Default | Meaning |
+|---|---|---|
+| `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | Scan topic, its frame, how often a new ring is picked up |
+| `body_filter` | `false` | Drop returns that land on the robot's own body. Changeable at run time |
+| `body_box` | `[]` | That body as a box in `base_link`: `[x_min, x_max, y_min, y_max]` m. Changeable at run time |
+| `mount_x` | `0.0` | Lidar x offset from `base_link` [m], for the body filter. Changeable at run time |
+| `diagnostics_period` / `data_timeout` | `1.0` / `2.0` s | Health report interval; a scan older than this is "stale" |
+| `diagnostics_name` / `hardware_id` | `LDS-03` / `""` (= port) | Name and id in the `diagnostics` status |
 
-`Lds03Device(port, mount_x, reverse, body_filter, baud)`:
+Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
+
+```cpp
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""), "lds03",
+                           {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
+```
+
+The node publishes its health on `diagnostics` once a second: connected, port, scans, bad_packets, scan_age.
+
+`Lds03Device(port, reverse, baud)`:
 
 | Argument | Default | Meaning |
 |---|---|---|
 | `port` | — | Serial port. Empty picks `/dev/tb3_lidar`, then `/dev/ttyUSB0`. |
-| `mount_x` | `0.060` | Lidar x offset from `base_link` [m], used by the body filter. |
 | `reverse` | `true` | The LDS-03 turns clockwise; `true` flips it to the ROS counter-clockwise convention. |
-| `body_filter` | `true` | Drops returns that land on the robot body (a fixed TurtleBot3 Waffle Pi box, `Lds03Device::kBodyBox` in `include/lds03_srf/lds03_device.hpp`). |
 | `baud` | `230400` | |
 
 ## Stable device name (udev)

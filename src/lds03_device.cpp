@@ -171,9 +171,8 @@ std::optional<std::vector<float>> LdsParser::take_scan() {
   return scan;
 }
 
-Lds03Device::Lds03Device(std::string port, double mount_x, bool reverse, bool body_filter,
-                         int baud)
-    : port_(std::move(port)), mount_x_(mount_x), body_filter_(body_filter), baud_(baud),
+Lds03Device::Lds03Device(std::string port, bool reverse, int baud)
+    : port_(std::move(port)), baud_(baud),
       parser_(LdsParser::kBeams, reverse) {
   if (port_.empty()) {
     port_ = srf::hardware::port_exists("/dev/tb3_lidar") ? "/dev/tb3_lidar" : "/dev/ttyUSB0";
@@ -332,20 +331,6 @@ std::optional<srf::msgs::LaserScan> Lds03Device::take_scan(double stamp) {
     return std::nullopt;
   }
   const double increment = 2.0 * kPi / static_cast<double>(parser_.beams());
-  if (body_filter_) {
-    for (std::size_t i = 0; i < bins->size(); ++i) {
-      const float distance = (*bins)[i];
-      if (!std::isfinite(distance)) {
-        continue;
-      }
-      const double angle = static_cast<double>(i) * increment;
-      const double x = mount_x_ + static_cast<double>(distance) * std::cos(angle);
-      const double y = static_cast<double>(distance) * std::sin(angle);
-      if (x >= kBodyBox[0] && x <= kBodyBox[1] && y >= kBodyBox[2] && y <= kBodyBox[3]) {
-        (*bins)[i] = std::numeric_limits<float>::infinity();
-      }
-    }
-  }
   srf::msgs::LaserScan scan;
   scan.header.stamp = stamp;
   scan.angle_min = 0.0;

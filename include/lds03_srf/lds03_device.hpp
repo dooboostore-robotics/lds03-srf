@@ -51,12 +51,11 @@ class LdsParser {
 };
 
 // Real LDS-03 serial device: 230400 baud, 10 Hz. USB2LDS only sends data with DTR low.
-// Points on the robot body (inside a base_link box) are removed.
+// Robot-body returns are filtered in the sensor layer (Lds03Sensor / Lds03Node parameters), not here.
 // Topic/frame are set by the sensor logic layer (Lds03Sensor).
 class Lds03Device final : public LdsDevice {
  public:
-  explicit Lds03Device(std::string port, double mount_x = 0.060, bool reverse = true,
-                       bool body_filter = true, int baud = 230400);
+  explicit Lds03Device(std::string port, bool reverse = true, int baud = 230400);
   ~Lds03Device() override;
 
   Lds03Device(const Lds03Device&) = delete;
@@ -80,11 +79,7 @@ class Lds03Device final : public LdsDevice {
   void close_fd();
   bool send_line(const std::uint8_t* data, std::size_t size);
 
-  static constexpr std::array<double, 4> kBodyBox{-0.21, 0.075, -0.17, 0.17};
-
   std::string port_;
-  const double mount_x_;
-  const bool body_filter_;
   const int baud_;
   LdsParser parser_;
 

@@ -1,5 +1,7 @@
 #include "lds03_srf/lds03_sensor.hpp"
 
+#include <cmath>
+#include <limits>
 #include <utility>
 
 #include "lds03_srf/lds_device.hpp"
@@ -19,12 +21,34 @@ bool Lds03Sensor::read(double time, double period) {
   (void)period;
   if (auto scan = device_.take_scan(now())) {
     scan->header.frame_id = frame_id_;
+    BodyFilter filter;
+    {
+      std::lock_guard<std::mutex> lock(filter_mutex_);
+      filter = filter_;
+    }
+    if (filter.enabled) {
+      for (std::size_t i = 0; i < scan->ranges.size(); ++i) {
+        const float distance = scan->ranges[i];
+        if (!std::isfinite(distance)) continue;
+        const double angle = scan->angle_min + static_cast<double>(i) * scan->angle_increment;
+        const double x = filter.mount_x + static_cast<double>(distance) * std::cos(angle);
+        const double y = static_cast<double>(distance) * std::sin(angle);
+        if (x >= filter.box[0] && x <= filter.box[1] && y >= filter.box[2] && y <= filter.box[3]) {
+          scan->ranges[i] = std::numeric_limits<float>::infinity();
+        }
+      }
+    }
     if (!topic_.empty()) {
       context().topics().publish<srf::msgs::LaserScan>(topic_, std::move(*scan),
                                                         srf::QOS_SENSOR_DATA);
     }
   }
   return device_.is_connected() && device_.scan_age() <= 1.0;
+}
+
+void Lds03Sensor::set_body_filter(const BodyFilter& filter) {
+  std::lock_guard<std::mutex> lock(filter_mutex_);
+  filter_ = filter;
 }
 
 }  // namespace lds03_srf

@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Body filter moved from the device to the sensor layer and made configurable: node parameters `body_filter`, `body_box`, `mount_x` (changeable at run time); off by default — the robot-specific box now comes from the app.
+- `Lds03Node` publishes its health on `diagnostics`.
+
 - `lds03_srf::Lds03Node`: one node that starts the lidar and registers its scan sensor with `context.sensors()`, configured through srf parameters.
 - Device: `Lds03Device` (USB2LDS serial port, motor start, reader thread, reconnect on unplug) behind the `LdsDevice` interface, so a simulator stand-in can be plugged in.
 - `LdsParser`: pure packet parser, bytes in, one 360-beam ring out.
