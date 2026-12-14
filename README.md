@@ -1,0 +1,91 @@
+# lds03-srf
+
+ROBOTIS **LDS-03** 2D lidar (COIN-D4 module, the TurtleBot3 lidar) driver for [srf](https://github.com/dooboostore-develop/srf), the ROS 2–style C++ robotics framework.
+
+It ships both layers you need on a robot:
+
+| Layer | Class | What it does |
+|---|---|---|
+| Device | `lds03_srf::Lds03Device` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
+| Device interface | `lds03_srf::LdsDevice` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
+| Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
+| Sensor node | `lds03_srf::Lds03Sensor` | An `srf::sensor::Sensor` that publishes `srf::msgs::LaserScan`. |
+
+## Topics
+
+| Topic (default) | Type | Frame | Rate |
+|---|---|---|---|
+| `scan` | `LaserScan` (360 beams, 0.05–12 m) | `base_scan` | 10 Hz |
+
+Topic and frame are constructor arguments of `Lds03Sensor`.
+
+## Requirements
+
+- C++20, CMake ≥ 3.25, Linux or macOS (POSIX serial)
+- [srf](https://github.com/dooboostore-develop/srf) (`srf::core`; the serial helpers live in `srf/hardware/serial.hpp`)
+
+## Use it in your srf project
+
+Add it next to srf (for example as a git submodule) and pull it in after `srf/engine`:
+
+```bash
+git submodule add https://github.com/dooboostore-develop/lds03-srf.git lds03-srf
+```
+
+```cmake
+add_subdirectory(../srf/engine srf_build)
+add_subdirectory(../lds03-srf lds03_srf_build)
+target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
+```
+
+```cpp
+#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_sensor.hpp"
+
+lds03_srf::Lds03Device lidar("");          // "" = /dev/tb3_lidar if it exists, else /dev/ttyUSB0
+lidar.start();
+lds03_srf::Lds03Sensor scan(context, lidar, "scan", "base_scan");
+sensors.add(scan, "lds03_scan", 0.1);      // srf::sensor::SensorManager, 10 Hz
+```
+
+`Lds03Device(port, mount_x, reverse, body_filter, baud)`:
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `port` | — | Serial port. Empty picks `/dev/tb3_lidar`, then `/dev/ttyUSB0`. |
+| `mount_x` | `0.060` | Lidar x offset from `base_link` [m], used by the body filter. |
+| `reverse` | `true` | The LDS-03 turns clockwise; `true` flips it to the ROS counter-clockwise convention. |
+| `body_filter` | `true` | Drops returns that land on the robot body (a fixed TurtleBot3 Waffle Pi box, `Lds03Device::kBodyBox` in `include/lds03_srf/lds03_device.hpp`). |
+| `baud` | `230400` | |
+
+## Stable device name (udev)
+
+```bash
+sudo cp udev/99-tb3-lidar.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lidar
+```
+
+## Simulator
+
+Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand it to the same `Lds03Sensor`. The rest of the robot code can't tell the difference.
+
+## Build and test on its own
+
+```bash
+cmake -S . -B build -DSRF_DIR=/path/to/srf
+cmake --build build -j
+ctest --test-dir build
+```
+
+## Layout
+
+```
+include/lds03_srf/   lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
+src/                 lds03_device.cpp  lds03_sensor.cpp
+tests/               test_lds03_parser.cpp
+udev/                99-tb3-lidar.rules
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

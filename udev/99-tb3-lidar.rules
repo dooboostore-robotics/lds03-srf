@@ -1,0 +1,4 @@
+# ROBOTIS LDS-03 via USB2LDS (Silicon Labs CP2102) → stable name /dev/tb3_lidar (same name as the TurtleBot3 rule).
+# Note: CP2102 is a common USB-serial chip — another device with the same chip would also become tb3_lidar.
+# Install: sudo cp 99-tb3-lidar.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="tb3_lidar", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
