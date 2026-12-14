@@ -118,6 +118,7 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 - **`Permission denied` opening `/dev/ttyUSB0` on Linux** — add yourself to the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again) or install the [udev rule](#stable-device-name-udev).
 - **No scans, `bad_packets` keeps rising** — wrong port or another program has it open; check the `diagnostics` topic (`srf topic echo diagnostics`).
 - **Strange errors after switching compilers or CMake versions** — configure into a new build directory or delete `build/`.
+- **The machine slows to a crawl or the compiler gets killed during the build** — with the default Makefile generator, `-j` without a number starts every compile job at once. Use `cmake --build build -j 4`, or configure with `-G Ninja`, which picks a sensible number by itself.
 
 ## Use it in your srf project
 
