@@ -59,3 +59,15 @@ SRF_TEST(lds03_parser_drops_bad_checksum) {
   parser.feed(bad.data(), bad.size());
   CHECK_EQ(std::uint64_t{1}, parser.bad_packets());
 }
+
+SRF_TEST(lds03_parser_reverse_maps_angles) {
+  lds03_srf::LdsParser parser(360, true);  // the LDS-03 turns clockwise; reverse maps it to counter-clockwise
+  const auto ring = packet(true, 0.0, 90.0, {1000, 2000});
+  const auto next = packet(true, 0.0, 0.0, {3000});
+  parser.feed(ring.data(), ring.size());
+  parser.feed(next.data(), next.size());
+  const auto scan = parser.take_scan();
+  CHECK(scan.has_value());
+  CHECK_NEAR(1.0, (*scan)[0], 1e-3);    // 0° → 360° → 0°
+  CHECK_NEAR(2.0, (*scan)[270], 1e-3);  // 90° → 270°
+}
