@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "lds03_srf/nodes/lds03.hpp"
+#include "lds03_srf/nodes/lds03_node.hpp"
 #include "lds03_srf/lds_device.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_engine/time/time.hpp"

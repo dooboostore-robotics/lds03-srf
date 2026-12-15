@@ -1,4 +1,4 @@
-#include "lds03_srf/nodes/lds03.hpp"
+#include "lds03_srf/nodes/lds03_node.hpp"
 
 #include <utility>
 

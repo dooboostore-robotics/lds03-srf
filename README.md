@@ -128,7 +128,7 @@ Add the library to your build as in [Getting started › 7](#7-use-it-in-your-pr
 
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
-#include "lds03_srf/nodes/lds03.hpp"
+#include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
 // ...create your other nodes, then run the hardware loops once:
@@ -170,7 +170,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lid
 
 ## Viewer plugins
 
-Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-viz) viewers — Qt, terminal and web — showing the lidar's `diagnostics` status (from `Lds03Node`): level and message, **scans, bad packets, scan age**, port; the Qt and web panels also draw a small polar plot of the latest `scan`. "no data" when nothing arrived for 3 s. They only read topics, never the device, so they work from a viewer on another machine.
+Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-viz) viewers — Qt, terminal and web — showing the lidar's `diagnostics` status (from `Lds03Node`): level and message, **scans, bad packets, scan age**, port; the Qt and web panels also draw a small polar plot of the latest `scan`, and the web plugin draws the scan points on the viewer's 2D / 3D map (the `Laser scan` display and the `Scan` button). "no data" when nothing arrived for 3 s. They only read topics, never the device, so they work from a viewer on another machine.
 
 | Viewer | Library (`viz/`) | Register in the viewer's main | Plugin id |
 |---|---|---|---|

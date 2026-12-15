@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The node header ends in `_node` like its class: `lds03_srf/nodes/lds03.hpp` → `lds03_srf/nodes/lds03_node.hpp` (`Lds03Node` unchanged).
+- The web plugin draws the laser scan on the viewer's 2D / 3D map and relays `scan` (moved from the srf-viz core).
 - Follows the renamed engine and viewer libraries: `srf_engine::` / `srf_engine::srf_engine`, viewer plugins on `srf_viz::qt`, `srf_viz::tui` and `srf_viz::web` (ROS-style: repo name = include folder = namespace = CMake target). Wire, topic, service and action names are unchanged.
 
 ### Added

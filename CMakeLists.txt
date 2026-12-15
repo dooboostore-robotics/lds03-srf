@@ -26,7 +26,7 @@ option(LDS03_SRF_BUILD_TESTS "Build lds03_srf tests" ${PROJECT_IS_TOP_LEVEL})
 add_library(lds03_srf STATIC
   src/lds03_device.cpp
   src/lds03_sensor.cpp
-  src/nodes/lds03.cpp)
+  src/nodes/lds03_node.cpp)
 add_library(lds03_srf::lds03_srf ALIAS lds03_srf)
 target_include_directories(lds03_srf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(lds03_srf PUBLIC srf_engine::srf_engine)

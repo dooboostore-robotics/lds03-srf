@@ -128,7 +128,7 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
-#include "lds03_srf/nodes/lds03.hpp"
+#include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, 없으면 /dev/ttyUSB0
 // ...다른 node 들을 만든 뒤, 하드웨어 루프를 한 번 시작:
@@ -170,7 +170,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lid
 
 ## 뷰어 플러그인
 
-[srf-viz](https://github.com/dooboostore-robotics/srf-viz) 뷰어(Qt, 터미널, 웹)용 선택 패널로, `Lds03Node` 가 내는 라이다의 `diagnostics` 상태를 보여 줍니다: 레벨과 메시지, **scan 수, 잘못된 패킷 수, scan 경과 시간**, 포트. Qt 와 웹 패널은 최신 `scan` 을 작은 극좌표 그래프로도 그립니다. 3초 동안 아무것도 오지 않으면 "no data" 로 표시합니다. 패널은 topic 만 읽고 장치에는 손대지 않으므로, 다른 머신의 뷰어에서도 동작합니다.
+[srf-viz](https://github.com/dooboostore-robotics/srf-viz) 뷰어(Qt, 터미널, 웹)용 선택 패널로, `Lds03Node` 가 내는 라이다의 `diagnostics` 상태를 보여 줍니다: 레벨과 메시지, **scan 수, 잘못된 패킷 수, scan 경과 시간**, 포트. Qt 와 웹 패널은 최신 `scan` 을 작은 극좌표 그래프로도 그리고, 웹 플러그인은 뷰어의 2D / 3D 지도 위에도 scan 점을 그립니다 (`Laser scan` 표시 · `Scan` 버튼). 3초 동안 아무것도 오지 않으면 "no data" 로 표시합니다. 패널은 topic 만 읽고 장치에는 손대지 않으므로, 다른 머신의 뷰어에서도 동작합니다.
 
 | 뷰어 | 라이브러리 (`viz/`) | 뷰어 main 에서 등록 | Plugin id |
 |---|---|---|---|

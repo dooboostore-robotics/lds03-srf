@@ -5,7 +5,87 @@ import { element, row, setLevel } from './util.js';
 const NAME = new URL(import.meta.url).searchParams.get('status') || 'LDS-03';
 const LEVELS = ['ok', 'warn', 'bad'];
 
+// 지도 위 레이저 점 (key scan, 위쪽 Scan 버튼): scan 토픽을 그 frame 의 TF 로 놓는다
+// ---- srf-viz 코어 app.js 에서 옮긴 그리기 함수가 그대로 돌게, 코어의 전역 이름을 host 로 잇는다 ----
+let host = null;
+let state = null;  // settings · latest · tf — 코어 state 와 같은 모양
+let context = null, context3d = null, worldToScreen = null, project3d = null;
+const topic = (name) => host.latest(name);
+const frameTransform = (...args) => host.frameTransform(...args);
+function bindHost(viewerHost) {
+  host = viewerHost;
+  state = { settings: host.settings, latest: { get: host.latest }, tf: { keys: () => host.tfFrames().values() } };
+}
+const in2d = (draw) => (ctx, info) => {
+  context = ctx;
+  worldToScreen = info.worldToScreen;
+  draw();
+};
+const in3d = (draw) => (ctx, info) => {
+  context3d = ctx;
+  project3d = info.project3d;
+  draw();
+};
+
+function drawScan() {
+  if (!state.settings.scan) return;
+  const scan = topic('scan');
+  if (!scan) return;
+  const transform = frameTransform(scan.header.frame);
+  if (!transform) return;
+  context.fillStyle = 'rgba(255, 85, 85, 0.9)';  // Qt Viz/RViz와 같은 빨강
+  const count = scan.ranges.length;
+  const stride = count > 720 ? 2 : 1;
+  const cosYaw = Math.cos(transform.yaw);
+  const sinYaw = Math.sin(transform.yaw);
+  for (let index = 0; index < count; index += stride) {
+    const range = scan.ranges[index];
+    if (!Number.isFinite(range) || range < scan.range_min || range > scan.range_max) continue;
+    const angle = scan.angle_min + index * scan.angle_increment;
+    const localX = Math.cos(angle) * range;
+    const localY = Math.sin(angle) * range;
+    const x = transform.x + cosYaw * localX - sinYaw * localY;
+    const y = transform.y + sinYaw * localX + cosYaw * localY;
+    const screen = worldToScreen(x, y);
+    context.fillRect(screen.x - 1, screen.y - 1, 2, 2);
+  }
+}
+
+function draw3dScan() {
+  if (!state.settings.scan) return;
+  const scan = topic('scan');
+  if (!scan) return;
+  const transform = frameTransform(scan.header.frame);
+  if (!transform) return;
+  context3d.fillStyle = 'rgba(255, 85, 85, 0.9)';  // Qt Viz/RViz와 같은 빨강
+  const count = scan.ranges.length;
+  const stride = count > 720 ? 2 : 1;
+  const cy = Math.cos(transform.yaw);
+  const sy = Math.sin(transform.yaw);
+  for (let index = 0; index < count; index += stride) {
+    const range = scan.ranges[index];
+    if (!Number.isFinite(range) || range < scan.range_min || range > scan.range_max) continue;
+    const angle = scan.angle_min + index * scan.angle_increment;
+    const localX = Math.cos(angle) * range;
+    const localY = Math.sin(angle) * range;
+    const worldX = transform.x + cy * localX - sy * localY;
+    const worldY = transform.y + sy * localX + cy * localY;
+    const point = project3d(worldX, worldY, 0.05);
+    if (point) {
+      const size = Math.max(1, Math.min(3, 90 / point.depth));
+      context3d.fillRect(point.x - size * 0.5, point.y - size * 0.5, size, size);
+    }
+  }
+}
+
+function addScanDisplay(viewerHost) {
+  bindHost(viewerHost);
+  host.addOverlay({ key: 'scan', label: 'Laser scan', color: 'rgb(255, 85, 85)', tool: 'Scan' });
+  host.addOverlay({ order: 40, order3d: 34, draw2d: in2d(drawScan), draw3d: in3d(draw3dScan) });
+}
+
 export function init(host) {
+  addScanDisplay(host);
   const body = host.addPanel('LDS-03');
   const status = row(body, 'status');
   const scans = row(body, 'scans');
