@@ -126,7 +126,7 @@ Add the library to your build as in [Getting started › 7](#7-use-it-in-your-pr
 
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
-#include "lds03_srf/lds03_node.hpp"
+#include "lds03_srf/nodes/lds03.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
 // ...create your other nodes, then run the hardware loops once:
