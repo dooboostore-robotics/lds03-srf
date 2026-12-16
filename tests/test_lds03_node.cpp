@@ -1,6 +1,7 @@
 // Lds03Node: creating it starts the device and registers the scan sensor with context.sensors();
 // destroying it unregisters and stops the device.
 #include <atomic>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -86,6 +87,54 @@ SRF_TEST(lds03_node_body_filter_from_parameters) {
   context.parameters().set("lds03", "body_filter", srf_engine::ParamValue{false});
   for (int i = 0; i < 12; ++i) time->advance(0.01);
   CHECK_NEAR(0.05, last[0], 1e-6);
+  context.sensors().stop();
+  context.shutdown();
+}
+
+SRF_TEST(lds03_node_periods_live_wiring_read_only) {  // ROS 2: period / diagnostics_period take effect, topic is read-only
+  namespace rcl = srf_engine::msgs::rcl_interfaces;
+  auto time = std::make_shared<srf_engine::SimulatedTimeSource>();
+  srf_engine::Context::Options options;
+  options.time_source = time;
+  srf_engine::Context context(options);
+  FakeLds lidar;
+  std::atomic<int> received{0};
+  auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
+      "scan", [&](const srf_engine::msgs::LaserScan&) { ++received; });
+  lds03_srf::Lds03Node node(context, lidar);
+  srf_engine::Node client(context, "lds03_param_client");
+  CHECK(context.sensors().start());
+  rcl::SetParametersRequest request;
+  rcl::Parameter p;
+  p.name = "period";
+  p.value.type = static_cast<std::uint8_t>(rcl::ParameterType::Double);
+  p.value.double_value = 0.02;
+  request.parameters.push_back(p);
+  p = {};
+  p.name = "diagnostics_period";
+  p.value.type = static_cast<std::uint8_t>(rcl::ParameterType::Double);
+  p.value.double_value = 0.25;
+  request.parameters.push_back(p);
+  p = {};
+  p.name = "topic";
+  p.value.type = static_cast<std::uint8_t>(rcl::ParameterType::String);
+  p.value.string_value = "other";
+  request.parameters.push_back(p);
+  const auto response = client.call_service<rcl::SetParametersRequest, rcl::SetParametersResponse>("lds03/set_parameters", request);
+  CHECK_EQ(3U, response.results.size());
+  if (response.results.size() == 3) {
+    CHECK(response.results[0].successful);
+    CHECK(response.results[1].successful);
+    CHECK(!response.results[2].successful);
+  }
+  received = 0;
+  for (int i = 0; i < 20; ++i) time->advance(0.01);  // 0.2 s: 10 scans at 50 Hz, 2 at the old 10 Hz
+  CHECK(received >= 8);
+  bool found = false;
+  for (const auto& timer : context.timers().stats())
+    if (std::abs(timer.period - 0.25) < 1e-9) found = true;
+  CHECK(found);
+  CHECK(lidar.started);  // the period change left the device running
   context.sensors().stop();
   context.shutdown();
 }

@@ -137,7 +137,7 @@ context.sensors().start();
 
 | Node parameter | 기본값 | 의미 |
 |---|---|---|
-| `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | scan topic, 그 frame, 새 한 바퀴를 가져오는 간격 |
+| `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | scan topic, 그 frame (둘 다 읽기 전용), 새 한 바퀴를 가져오는 간격 |
 | `body_filter` | `false` | 로봇 자기 몸체에 맞은 측정값을 버림. 실행 중 변경 가능 |
 | `body_box` | `[]` | `base_link` 기준 몸체 박스: `[x_min, x_max, y_min, y_max]` m. 실행 중 변경 가능 |
 | `mount_x` | `0.0` | body filter 용, `base_link` 에서 라이다까지의 x 오프셋 [m]. 실행 중 변경 가능 |

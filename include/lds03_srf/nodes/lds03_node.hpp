@@ -16,7 +16,8 @@ class Lds03Sensor;
 // The one thing to create: starts the lidar, publishes its scans and registers itself with context.sensors().
 // Hand it the real Lds03Device (owned) or any LdsDevice, e.g. a simulator stand-in (borrowed).
 //
-// Parameters (defaults; the body-filter ones can be changed at run time through the node's parameter services):
+// Parameters (defaults; topic and frame_id are read-only, the rest can be changed at run time through the node's
+// parameter services):
 //   topic "scan", frame_id "base_scan", period 0.1 s (10 Hz, the LDS-03 ring rate)
 //   body_filter false, body_box [] (x_min, x_max, y_min, y_max in base_link), mount_x 0.0 (lidar x in base_link)
 //   diagnostics_period 1.0 s, data_timeout 2.0 s, diagnostics_name "LDS-03", hardware_id "" (= the serial port)

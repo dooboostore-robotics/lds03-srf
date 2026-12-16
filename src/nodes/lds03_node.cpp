@@ -29,14 +29,25 @@ Lds03Node::Lds03Node(srf_engine::Context& context, std::unique_ptr<LdsDevice> de
 Lds03Node::Lds03Node(srf_engine::Context& context, LdsDevice& device, std::string name,
                      std::map<std::string, srf_engine::ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)), device_(device) {
-  const std::string topic = declare_parameter<std::string>("topic", "scan");
-  const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan");
-  const double period = declare_parameter<double>("period", 0.1, positive);
+  // 토픽 · 프레임은 켤 때 센서에 박혀 읽기 전용, 주기는 바꾸면 센서를 그 주기로 다시 등록
+  const srf_engine::msgs::rcl_interfaces::ParameterDescriptor read_only{.read_only = true};
+  const std::string topic = declare_parameter<std::string>("topic", "scan", read_only);
+  const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan", read_only);
+  const double period = declare_parameter<double>("period", 0.1, positive, [this](const double& value) {
+    if (!sensor_) return;
+    this->context().sensors().remove(this->name());  // Lds03Sensor 는 start/stop 이 없어 장치는 그대로 돈다
+    if (!this->context().sensors().add(*sensor_, this->name(), value)) {
+      logger().warn("Lds03Node: could not re-register sensor '%s'", this->name().c_str());
+    }
+  });
   const auto reapply = [this](const auto&) { apply_body_filter(); };
-  body_filter_ = declare_parameter<bool>("body_filter", false, {}, reapply);
+  body_filter_ = declare_parameter<bool>("body_filter", false, nullptr, reapply);
   body_box_ = declare_parameter<std::vector<double>>("body_box", std::vector<double>{}, valid_box, reapply);
-  mount_x_ = declare_parameter<double>("mount_x", 0.0, {}, reapply);
-  const double diagnostics_period = declare_parameter<double>("diagnostics_period", 1.0, positive);
+  mount_x_ = declare_parameter<double>("mount_x", 0.0, nullptr, reapply);
+  const double diagnostics_period = declare_parameter<double>("diagnostics_period", 1.0, positive, [this](const double& value) {
+    diagnostics_timer_.cancel();
+    diagnostics_timer_ = create_timer(value, [this] { publish_diagnostics(); });
+  });
   data_timeout_ = declare_parameter<double>("data_timeout", 2.0, positive);
   diagnostics_name_ = declare_parameter<std::string>("diagnostics_name", "LDS-03");
   hardware_id_ = declare_parameter<std::string>("hardware_id", "");

@@ -137,7 +137,7 @@ context.sensors().start();
 
 | Node parameter | Default | Meaning |
 |---|---|---|
-| `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | Scan topic, its frame, how often a new ring is picked up |
+| `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | Scan topic, its frame (both read-only), how often a new ring is picked up |
 | `body_filter` | `false` | Drop returns that land on the robot's own body. Changeable at run time |
 | `body_box` | `[]` | That body as a box in `base_link`: `[x_min, x_max, y_min, y_max]` m. Changeable at run time |
 | `mount_x` | `0.0` | Lidar x offset from `base_link` [m], for the body filter. Changeable at run time |
