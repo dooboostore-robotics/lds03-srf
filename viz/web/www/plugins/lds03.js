@@ -153,6 +153,8 @@ export function init(host) {
     show();
   });
   host.onTopic('scan', draw);
+  // 로봇 여럿: 보는 로봇의 것을 보인다 — 바꾸면 앞 로봇의 값 · 그림을 지운다
+  window.addEventListener('robot-focus', () => { latest = null; show(); canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); });
   setInterval(show, 1000);
   show();
 }
