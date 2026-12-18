@@ -201,10 +201,11 @@ void Lds03Device::stop() {
       (void)srf_engine::serial::write_bytes(fd_, kStop.data(), kStop.size());
     }
   }
-  close_fd();
+  // 읽기 스레드를 먼저 끝낸다 (poll 100 ms 뒤 stop_ 을 본다): 읽는 중에 닫으면 그 fd 번호를 다른 스레드가 새로 열어, 남의 fd 를 읽는다
   if (reader_thread_.joinable() && reader_thread_.get_id() != std::this_thread::get_id()) {
     reader_thread_.join();
   }
+  close_fd();
 }
 
 void Lds03Device::connect() {
