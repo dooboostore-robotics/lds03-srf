@@ -196,8 +196,8 @@ target_link_libraries(my_viz_web PRIVATE lds03_srf::viz_web)   # 또는 lds03_sr
 ## 디렉터리 구조
 
 ```
-include/lds03_srf/   lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
-src/                 lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
+include/lds03_srf/   nodes/lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
+src/                 nodes/lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 viz/                 viewer plugins: qt/ tui/ web/ (+ web/www/plugins/lds03.js) — see "Viewer plugins"
