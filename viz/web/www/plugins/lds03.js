@@ -80,7 +80,7 @@ function draw3dScan() {
 
 function addScanDisplay(viewerHost) {
   bindHost(viewerHost);
-  host.addOverlay({ key: 'scan', label: 'Laser scan', color: 'rgb(255, 85, 85)', tool: 'Scan' });
+  host.addOverlay({ key: 'scan', topics: ['scan'], label: 'Laser scan', color: 'rgb(255, 85, 85)', tool: 'Scan' });
   host.addOverlay({ order: 40, order3d: 34, draw2d: in2d(drawScan), draw3d: in3d(draw3dScan) });
 }
 
