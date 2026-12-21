@@ -156,7 +156,8 @@ void Lds03QtPlugin::refresh() {
   scans_->setText(QString("<b>%1</b>").arg(value(values, "scans")));
   const QString bad = value(values, "bad_packets");
   bad_->setText(QString("<span style='color:%1'><b>%2</b></span>").arg(bad == "0" || bad == "-" ? "#54d18c" : "#ffb36b", bad));
-  age_->setText(QString("<b>%1 s</b>").arg(value(values, "scan_age")));
+  const QString age = value(values, "scan_age");  // 2 초 넘게 늦으면 경고 색 (web 과 같다)
+  age_->setText(age.toDouble() > 2 ? QString("<span style='color:#ffb36b'><b>%1 s</b></span>").arg(age) : QString("<b>%1 s</b>").arg(age));
   port_->setText(QString("%1 · connected %2").arg(value(values, "port"), value(values, "connected")));
 }
 

@@ -175,7 +175,7 @@ Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-vi
 | Viewer | Library (`viz/`) | Register in the viewer's main | Plugin id |
 |---|---|---|---|
 | Qt | `lds03_srf::viz_qt` (`viz/qt/lds03_srf_qt_plugin.hpp`) | `lds03_srf::viz::register_qt_plugin(registry);` | `lds03` (dock "LDS-03") |
-| Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_srf_tui_plugin.hpp`) | `lds03_srf::viz::register_tui_plugin(registry);` | `lds03` (tab "LDS-03") |
+| Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_plugin.hpp`) | `registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });` | `lds03` (main menu → "LDS-03" screen) |
 | Web | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
 
 Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf_viz::web::VizWebPlugin`: its `configure()` adds this repo's `viz/web/www` (holding `plugins/lds03.js`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
