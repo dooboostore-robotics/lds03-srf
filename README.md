@@ -28,19 +28,19 @@ Copy the blocks in order. Each one was run as written on macOS and on clean Ubun
 
 ### 1. Prerequisites
 
-CMake 3.25 or newer, a C++20 compiler, git and zlib (for srf-engine). The driver itself uses only POSIX serial calls.
+CMake 3.25 or newer, a C++20 compiler, git, zlib and zstd (for srf-engine). The driver itself uses only POSIX serial calls.
 
 **macOS** — the Xcode Command Line Tools (compiler, git, zlib) and [Homebrew](https://brew.sh) for CMake:
 
 ```bash
 xcode-select --install
-brew install cmake
+brew install cmake zstd
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev
 ```
 
 Tested with Apple Clang 21 (Xcode 27) + CMake 3.28 on macOS, GCC 13 + CMake 3.28 (Ubuntu 24.04) and GCC 15 + CMake 4.2 (Ubuntu 26.04).
@@ -143,6 +143,7 @@ context.sensors().start();
 | `mount_x` | `0.0` | Lidar x offset from `base_link` [m], for the body filter. Changeable at run time |
 | `diagnostics_period` / `data_timeout` | `1.0` / `2.0` s | Health report interval; a scan older than this is "stale" |
 | `diagnostics_name` / `hardware_id` | `LDS-03` / `""` (= port) | Name and id in the `diagnostics` status |
+| `enable_scan` | `true` | Publish the scan. Changeable at run time; without it collision monitoring stops the robot |
 
 Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
 

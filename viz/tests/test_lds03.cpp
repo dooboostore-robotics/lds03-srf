@@ -40,8 +40,8 @@ SRF_TEST(lds03_screen_shows_device_values) {
     drive.draw();
   }
   CHECK(drive.shows("LDS-03  warming up"));
-  CHECK(drive.shows("스캔         1500"));
-  CHECK(drive.shows("깨진 패킷    3"));
-  CHECK(drive.shows("포트         /dev/ttyUSB0 · 연결 true"));
+  CHECK(drive.shows("스캔       ") && drive.shows("  1500"));  // 라벨 · 물결 · 값
+  CHECK(drive.shows("깨진 패킷  3"));
+  CHECK(drive.shows("포트       /dev/ttyUSB0 · 연결 true"));
   CHECK(drive.shows("SHOULD_NOT_SHOW") == false);
 }

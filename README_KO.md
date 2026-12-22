@@ -28,19 +28,19 @@ topic 과 frame 은 `Lds03Sensor` 생성자 인자입니다.
 
 ### 1. 준비물
 
-CMake 3.25 이상, C++20 컴파일러, git, zlib (srf-engine 용). 드라이버 자체는 POSIX 시리얼 호출만 씁니다.
+CMake 3.25 이상, C++20 컴파일러, git, zlib · zstd (srf-engine 용). 드라이버 자체는 POSIX 시리얼 호출만 씁니다.
 
 **macOS** — Xcode Command Line Tools (컴파일러, git, zlib) 와 CMake 용 [Homebrew](https://brew.sh):
 
 ```bash
 xcode-select --install
-brew install cmake
+brew install cmake zstd
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev
 ```
 
 macOS 에서는 Apple Clang 21 (Xcode 27) + CMake 3.28, Ubuntu 24.04 에서는 GCC 13 + CMake 3.28, Ubuntu 26.04 에서는 GCC 15 + CMake 4.2 로 테스트했습니다.
@@ -143,6 +143,7 @@ context.sensors().start();
 | `mount_x` | `0.0` | body filter 용, `base_link` 에서 라이다까지의 x 오프셋 [m]. 실행 중 변경 가능 |
 | `diagnostics_period` / `data_timeout` | `1.0` / `2.0` s | 상태 보고 간격. 이보다 오래된 scan 은 "stale" |
 | `diagnostics_name` / `hardware_id` | `LDS-03` / `""` (= 포트) | `diagnostics` 상태에 쓰이는 이름과 id |
+| `enable_scan` | `true` | scan 을 낸다. 실행 중에 바꿀 수 있다. 끄면 충돌 감시가 로봇을 세운다 |
 
 실행 중 변경은 node 의 표준 parameter service(`<name>/set_parameters`, 예를 들어 웹 뷰어의 parameter 패널)로 합니다. TurtleBot3 Waffle Pi 예시:
 

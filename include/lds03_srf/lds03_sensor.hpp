@@ -22,8 +22,9 @@ struct BodyFilter {
 // Sensor logic layer for LDS-03. Takes scans from the physical device and publishes them as a topic.
 class Lds03Sensor final : public srf_engine::sensor::Sensor {
  public:
+  // node: the node that owns the topic's on/off switch (Node::switch_topic)
   Lds03Sensor(srf_engine::Context& context, LdsDevice& device, std::string topic = "scan",
-              std::string frame_id = "base_scan");
+              std::string frame_id = "base_scan", std::string node = {});
 
   [[nodiscard]] bool is_connected() const override;
   bool read(double time, double period) override;
@@ -37,6 +38,7 @@ class Lds03Sensor final : public srf_engine::sensor::Sensor {
   LdsDevice& device_;
   std::string topic_;
   std::string frame_id_;
+  std::string node_;
 };
 
 }  // namespace lds03_srf

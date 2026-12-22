@@ -52,8 +52,9 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsDevice& device, std::strin
   diagnostics_name_ = declare_parameter<std::string>("diagnostics_name", "LDS-03");
   hardware_id_ = declare_parameter<std::string>("hardware_id", "");
 
+  switch_topic(topic, {.parameter = "enable_scan", .warning = "SLAM · 충돌 감시 · costmap 이 라이다를 못 본다 (충돌 감시는 로봇을 세운다)"});
   device_.start();
-  sensor_ = std::make_unique<Lds03Sensor>(context, device_, topic, frame_id);
+  sensor_ = std::make_unique<Lds03Sensor>(context, device_, resolve_name(topic), frame_id, this->name());  // 센서는 Context 로 바로 발행한다: 이름 바꾸기 (remappings) 를 여기서 푼다
   apply_body_filter();
   if (!context.sensors().add(*sensor_, this->name(), period)) {
     logger().warn("Lds03Node: could not register sensor '%s' (name taken?)", this->name().c_str());
@@ -79,6 +80,7 @@ void Lds03Node::apply_body_filter() {
 }
 
 void Lds03Node::publish_diagnostics() {
+  if (!publishes("diagnostics")) return;
   srf_engine::msgs::DiagnosticStatus status;
   status.name = diagnostics_name_.value();
   status.hardware_id = hardware_id_.value().empty() ? device_.port() : hardware_id_.value();

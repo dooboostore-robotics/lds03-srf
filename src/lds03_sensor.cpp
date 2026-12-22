@@ -10,16 +10,16 @@
 namespace lds03_srf {
 
 Lds03Sensor::Lds03Sensor(srf_engine::Context& context, LdsDevice& device, std::string topic,
-                         std::string frame_id)
+                         std::string frame_id, std::string node)
     : srf_engine::sensor::Sensor(context), device_(device), topic_(std::move(topic)),
-      frame_id_(std::move(frame_id)) {}
+      frame_id_(std::move(frame_id)), node_(std::move(node)) {}
 
 bool Lds03Sensor::is_connected() const { return device_.is_connected(); }
 
 bool Lds03Sensor::read(double time, double period) {
   (void)time;
   (void)period;
-  if (auto scan = device_.take_scan(now())) {
+  if (auto scan = device_.take_scan(now()); scan && context().topics().publishing(topic_, node_)) {
     scan->header.frame_id = frame_id_;
     BodyFilter filter;
     {
@@ -40,7 +40,7 @@ bool Lds03Sensor::read(double time, double period) {
     }
     if (!topic_.empty()) {
       context().topics().publish<srf_engine::msgs::LaserScan>(topic_, std::move(*scan),
-                                                        srf_engine::QOS_SENSOR_DATA);
+                                                        srf_engine::QOS_SENSOR_DATA, node_);
     }
   }
   return device_.is_connected() && device_.scan_age() <= 1.0;

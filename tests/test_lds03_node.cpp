@@ -138,3 +138,44 @@ SRF_TEST(lds03_node_periods_live_wiring_read_only) {  // ROS 2: period / diagnos
   context.sensors().stop();
   context.shutdown();
 }
+
+SRF_TEST(lds03_node_scan_topic_can_be_remapped) {
+  auto time = std::make_shared<srf_engine::SimulatedTimeSource>();
+  srf_engine::Context::Options options;
+  options.time_source = time;
+  options.remappings = {{"scan", "scan_front"}};
+  srf_engine::Context context(options);
+  FakeLds lidar;
+  std::atomic<int> received{0};
+  auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
+      "scan_front", [&](const srf_engine::msgs::LaserScan&) { ++received; });
+  lds03_srf::Lds03Node node(context, lidar);
+  CHECK(context.sensors().start());
+  for (int i = 0; i < 30; ++i) time->advance(0.01);
+  CHECK(received >= 2);
+  context.sensors().stop();
+  context.shutdown();
+}
+
+// The scan topic can be switched off and on while the lidar keeps running (the sensor publishes through Context)
+SRF_TEST(lds03_node_scan_can_be_switched_off) {
+  auto time = std::make_shared<srf_engine::SimulatedTimeSource>();
+  srf_engine::Context::Options options;
+  options.time_source = time;
+  srf_engine::Context context(options);
+  FakeLds lidar;
+  std::atomic<int> received{0};
+  auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>("scan", [&](const srf_engine::msgs::LaserScan&) { ++received; });
+  lds03_srf::Lds03Node node(context, lidar);
+  CHECK(context.sensors().start());
+  const auto run = [&] { for (int i = 0; i < 30; ++i) time->advance(0.01); return received.exchange(0); };
+  CHECK(run() >= 2);
+  CHECK(context.parameters().declared("lds03").count("enable_scan") == 1);
+  node.set_parameter("enable_scan", false);
+  CHECK_EQ(0, run());
+  CHECK(lidar.started);
+  node.set_parameter("enable_scan", true);
+  CHECK(run() >= 2);
+  context.sensors().stop();
+  context.shutdown();
+}
