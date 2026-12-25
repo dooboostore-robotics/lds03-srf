@@ -37,7 +37,8 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The tests are `lds03_srf_tests`: the packet parser and the node. They need no lidar.
+The tests are `lds03_srf_tests`: the packet parser and the node. They need no lidar. With srf-viz's terminal library and
+`-DLDS03_SRF_VIZ_BUILD_TESTS=ON`, `lds03_srf_viz_tests` checks the terminal screen.
 
 Tests use srf-engine's small test framework (`tests/test_framework.hpp` in srf-engine): write a test with
 `SRF_TEST(name) { ... }` and check with `CHECK(...)`, `CHECK_EQ(...)`, `CHECK_NEAR(...)` and friends. Tests are
@@ -84,6 +85,8 @@ Please do **not** report security vulnerabilities in public issues — see [SECU
 ## Documentation
 
 [`README.md`](README.md) — layers, topics and parameters.
+[`docs/architecture.md`](docs/architecture.md) — parts, threads, the way of a ring, reconnecting.
+[`docs/messages.md`](docs/messages.md) — the bytes of the serial packets.
 
 ## License
 

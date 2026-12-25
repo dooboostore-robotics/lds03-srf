@@ -2,6 +2,39 @@ English · [한국어](README_KO.md)
 
 # lds03-srf
 
+**The walls around you, ten times a second.** The driver for the ROBOTIS LDS-03 lidar of the TurtleBot3. It publishes `scan`. [See it on the site](https://dooboostore-robotics.github.io/package/lds03-srf).
+
+![Lidar panel: walls seen as red dots on rings of distance](docs/images/front/hero.jpg)
+
+*One turn of the lidar in the web viewer, with the walls as red dots. Simulation.*
+
+| One node | It leaves out the robot | The cable can come out |
+|---|---|---|
+| Create `Lds03Node`. It starts the motor and publishes 360 distances per turn. | The directions hidden by the robot’s own body can be filtered away. | It connects again by itself when the lidar is back. |
+
+## Try it: without a lidar
+
+The tests put a stand-in in the place of the lidar and run the real node on it:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4
+SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
+```
+
+```text
+running 8 tests
+[ OK ] lds03_node_registers_publishes_and_unregisters
+[ OK ] lds03_node_body_filter_from_parameters
+[ OK ] lds03_node_periods_live_wiring_read_only
+[ OK ] lds03_node_scan_topic_can_be_remapped
+[ OK ] lds03_node_scan_can_be_switched_off
+all tests passed (5 ran)
+```
+
+[Getting started](#getting-started) lists what to install first. With a real lidar, continue at [Use it in your srf project](#use-it-in-your-srf-project).
+
+## What is inside
+
 ROBOTIS **LDS-03** 2D lidar (COIN-D4 module, the TurtleBot3 lidar) driver for [srf](https://github.com/dooboostore-robotics/srf), the ROS 2–style C++ robotics framework.
 
 It ships both layers you need on a robot:
@@ -14,13 +47,28 @@ It ships both layers you need on a robot:
 | Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
 | Sensor node | `lds03_srf::Lds03Sensor` | An `srf_engine::sensor::Sensor` that publishes `srf_engine::msgs::LaserScan`. |
 
+## Flow
+
+```mermaid
+flowchart LR
+    C["LDS-03<br/>USB serial"] --> D["Lds03Device<br/>one ring, 360 beams"]
+    S["simulator"] -.-> N
+    D --> N["Lds03Node<br/>body filter"]
+    N -->|scan| M["SLAM<br/>collision monitor"]
+    N -->|scan| V["viewer"]
+    N -->|diagnostics| V
+```
+
+Parts, threads, the way of one ring and what happens after an unplug: [architecture](docs/architecture.md). The bytes of the serial packets: [messages](docs/messages.md).
+
 ## Topics
 
 | Topic (default) | Type | Frame | Rate |
 |---|---|---|---|
 | `scan` | `LaserScan` (360 beams, 0.05–12 m) | `base_scan` | 10 Hz |
+| `diagnostics` | `DiagnosticArray` | — | 1 Hz: connected, port, scans, bad packets, scan age |
 
-Topic and frame are constructor arguments of `Lds03Sensor`.
+Topic and frame are the node parameters `topic` and `frame_id`. The scan carries the time it was picked up from the driver, not the time each beam was measured; intensities are not published.
 
 ## Getting started
 
@@ -28,19 +76,19 @@ Copy the blocks in order. Each one was run as written on macOS and on clean Ubun
 
 ### 1. Prerequisites
 
-CMake 3.25 or newer, a C++20 compiler, git, zlib and zstd (for srf-engine). The driver itself uses only POSIX serial calls.
+CMake 3.25 or newer, a C++20 compiler, git, zlib, zstd and libsodium (for srf-engine). The driver itself uses only POSIX serial calls.
 
 **macOS** — the Xcode Command Line Tools (compiler, git, zlib) and [Homebrew](https://brew.sh) for CMake:
 
 ```bash
 xcode-select --install
-brew install cmake zstd
+brew install cmake zstd libsodium
 ```
 
 **Ubuntu 24.04 / 26.04**:
 
 ```bash
-sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev
+sudo apt update && sudo apt install -y build-essential cmake git zlib1g-dev libzstd-dev libsodium-dev
 ```
 
 Tested with Apple Clang 21 (Xcode 27) + CMake 3.28 on macOS, GCC 13 + CMake 3.28 (Ubuntu 24.04) and GCC 15 + CMake 4.2 (Ubuntu 26.04).
@@ -79,7 +127,7 @@ You should see `100% tests passed, 0 tests failed out of 1` (`lds03_srf_tests`: 
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body and unregisters on destruction. You should see `[ OK ] lds03_node_registers_publishes_and_unregisters`, `[ OK ] lds03_node_body_filter_from_parameters` and `all tests passed (2 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Device` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
+This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see five `[ OK ] lds03_node_…` lines and `all tests passed (5 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Device` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
 
 ### 7. Use it in your project
 
@@ -129,6 +177,7 @@ Add the library to your build as in [Getting started › 7](#7-use-it-in-your-pr
 ```cpp
 #include "lds03_srf/lds03_device.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
+#include "srf_engine/sensor/sensor_manager.hpp"  // context.sensors()
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
 // ...create your other nodes, then run the hardware loops once:
@@ -148,6 +197,9 @@ context.sensors().start();
 Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
 
 ```cpp
+#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/nodes/lds03_node.hpp"
+
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""), "lds03",
                            {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
 ```
@@ -171,12 +223,16 @@ sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lid
 
 ## Viewer plugins
 
+![LDS-03 panel of the web viewer: status, scan count, bad packets, scan age, and the walls seen by the lidar as red dots](docs/images/lds03-panel.png)
+
+*The web panel with the simulated lidar in a walled room.*
+
 Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-viz) viewers — Qt, terminal and web — showing the lidar's `diagnostics` status (from `Lds03Node`): level and message, **scans, bad packets, scan age**, port; the Qt and web panels also draw a small polar plot of the latest `scan`, and the web plugin draws the scan points on the viewer's 2D / 3D map (the `Laser scan` display and the `Scan` button). "no data" when nothing arrived for 3 s. They only read topics, never the device, so they work from a viewer on another machine.
 
 | Viewer | Library (`viz/`) | Register in the viewer's main | Plugin id |
 |---|---|---|---|
 | Qt | `lds03_srf::viz_qt` (`viz/qt/lds03_srf_qt_plugin.hpp`) | `lds03_srf::viz::register_qt_plugin(registry);` | `lds03` (dock "LDS-03") |
-| Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_plugin.hpp`) | `registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });` | `lds03` (main menu → "LDS-03" screen) |
+| Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_plugin.hpp`) | `registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });` | `lds03` (main menu, key `i` → "LDS-03 (라이다)" screen) |
 | Web | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
 
 Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf_viz::web::VizWebPlugin`: its `configure()` adds this repo's `viz/web/www` (holding `plugins/lds03.js`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
@@ -194,6 +250,25 @@ This repo's own `CMakeLists.txt` also ends with `add_subdirectory(viz)`, which b
 
 Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
 
+`sim/` has such a lidar for [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator): `lds03_srf::sim::SimulatedLds` (`lds03_srf/sim/simulated_lds.hpp`), a simulator plugin that reads the robot's `LidarMount`.
+
+```cmake
+add_subdirectory(<path>/lds03-srf/sim ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_sim)  # after srf-simulator
+target_link_libraries(my_simulator PRIVATE lds03_srf::sim)
+```
+
+| `SimulatedLdsOptions` | Default | Meaning |
+|---|---|---|
+| `noisy` | `true` | `false`: the true scan, without the effects below |
+| `seed` | `42` | Seed of the noise |
+| `range_sigma` | `0.003` m | Range noise of each beam (σ) |
+| `dropout` | `0.006` | Share of the beams that come back empty |
+| `blocked_sectors` | `{}` | Sectors that the robot's body always hides, [from, to] in degrees of the scan frame (the rear of a Waffle Pi: 135–204°) |
+
+## Measured
+
+Not measured yet on a robot: CPU load, the rate reached, the delay from the measurement to `scan`, the accuracy of the ranges against a ruler, the time to come back after an unplug.
+
 ## Layout
 
 ```
@@ -201,7 +276,9 @@ include/lds03_srf/   nodes/lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds
 src/                 nodes/lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
-viz/                 viewer plugins: qt/ tui/ web/ (+ web/www/plugins/lds03.js) — see "Viewer plugins"
+docs/                architecture.md  messages.md
+sim/                 simulated LDS-03 for srf-simulator — see "Simulator"
+viz/                 viewer plugins: core/ (shared) qt/ tui/ web/ tests/ (+ web/www/plugins/lds03.js) — see "Viewer plugins"
 ```
 
 ## License
