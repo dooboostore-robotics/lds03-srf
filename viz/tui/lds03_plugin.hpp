@@ -17,7 +17,7 @@ class Lds03TuiPlugin final : public srf_viz::tui::Plugin {
  public:
   explicit Lds03TuiPlugin(std::string status_name = "LDS-03", std::string menu_key = "i");
   ~Lds03TuiPlugin() override;
-  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"lds03", srf_viz::tr("LDS-03 (lidar)")}; }
+  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"lds03", srf_viz::tr("lds03-srf.lds03.lds_03_lidar")}; }
   void install(srf_viz::tui::App& app) override;
 
  private:

@@ -1,0 +1,15 @@
+extends: default.yaml
+translation:
+  "lds03-srf.common.bad_packets": "깨진 패킷"
+  "lds03-srf.common.connected": "%s · 연결 %s"
+  "lds03-srf.common.port": "포트"
+  "lds03-srf.common.scan_age": "스캔 나이"
+  "lds03-srf.common.scans": "스캔"
+  "lds03-srf.lds03.connected": "%1 · 연결 %2"
+  "lds03-srf.lds03.laser_scan": "레이저 스캔"
+  "lds03-srf.lds03.lds_03_lidar": "LDS-03 (라이다)"
+  "lds03-srf.lds03.no_data": "데이터 없음 (%1)"
+  "lds03-srf.lds03.no_data_2": "데이터 없음 (%s)"
+  "lds03-srf.lds03.no_data_not_in_diagnostics": ": 데이터 없음 (3초 동안 diagnostics에 없다)"
+  "lds03-srf.lds03.scan": "스캔"
+  "lds03-srf.lds03.status": "상태"

@@ -115,11 +115,11 @@ void Lds03QtPlugin::initialize(srf_viz::qt::VizHost& host) {
     target->setTextInteractionFlags(Qt::TextSelectableByMouse);
     grid->addWidget(target, row, 1);
   };
-  add_row(srf_viz::tr("status"), status_);
-  add_row(srf_viz::tr("scans"), scans_);
-  add_row(srf_viz::tr("bad packets"), bad_);
-  add_row(srf_viz::tr("scan age"), age_);
-  add_row(srf_viz::tr("port"), port_);
+  add_row(srf_viz::tr("lds03-srf.lds03.status"), status_);
+  add_row(srf_viz::tr("lds03-srf.common.scans"), scans_);
+  add_row(srf_viz::tr("lds03-srf.common.bad_packets"), bad_);
+  add_row(srf_viz::tr("lds03-srf.common.scan_age"), age_);
+  add_row(srf_viz::tr("lds03-srf.common.port"), port_);
   plot_ = new PolarPlot(panel);
   grid->addWidget(plot_, grid->rowCount(), 0, 1, 2);
   grid->setColumnStretch(1, 1);
@@ -146,7 +146,7 @@ void Lds03QtPlugin::refresh() {
     stale = !status || Clock::now() - state_->at > kNoData;
   }
   if (stale) {
-    status_->setText("<span style='color:#8e9bb0'>" + QObject::tr("no data (%1)").arg(QString::fromStdString(status_name_).toHtmlEscaped()) + "</span>");
+    status_->setText("<span style='color:#8e9bb0'>" + QObject::tr("lds03-srf.lds03.no_data").arg(QString::fromStdString(status_name_).toHtmlEscaped()) + "</span>");
     for (QLabel* label : {scans_, bad_, age_, port_}) label->setText("-");
     return;
   }
@@ -159,7 +159,7 @@ void Lds03QtPlugin::refresh() {
   bad_->setText(QString("<span style='color:%1'><b>%2</b></span>").arg(bad == "0" || bad == "-" ? "#54d18c" : "#ffb36b", bad));
   const QString age = value(values, "scan_age");  // 2 초 넘게 늦으면 경고 색 (web 과 같다)
   age_->setText(age.toDouble() > 2 ? QString("<span style='color:#ffb36b'><b>%1 s</b></span>").arg(age) : QString("<b>%1 s</b>").arg(age));
-  port_->setText(QObject::tr("%1 · connected %2").arg(value(values, "port"), value(values, "connected")));
+  port_->setText(QObject::tr("lds03-srf.lds03.connected").arg(value(values, "port"), value(values, "connected")));
 }
 
 void register_qt_plugin(srf_viz::qt::VizPluginRegistry& registry, std::string status_name) {

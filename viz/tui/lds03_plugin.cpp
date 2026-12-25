@@ -18,7 +18,7 @@ void Lds03TuiPlugin::install(srf_viz::tui::App& app) {
   status_ = std::make_unique<srf_viz::core::DeviceStatus>(app.store(), status_name_);
   const srf_viz::core::DeviceStatus& status = *status_;
   app.navigator().route("lds03", [&status](const srf_viz::core::Params&) { return std::make_unique<Lds03Page>(status); });
-  app.window().main_menu().add<srf_viz::tui::GoMenu>(menu_key_, srf_viz::tr("LDS-03 (lidar)"), app.window(), [&app] { return app.navigator().make("lds03"); });
+  app.window().main_menu().add<srf_viz::tui::GoMenu>(menu_key_, srf_viz::tr("lds03-srf.lds03.lds_03_lidar"), app.window(), [&app] { return app.navigator().make("lds03"); });
 }
 
 }  // namespace lds03_srf::viz

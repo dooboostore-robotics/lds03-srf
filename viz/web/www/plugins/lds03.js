@@ -81,18 +81,18 @@ function draw3dScan() {
 
 function addScanDisplay(viewerHost) {
   bindHost(viewerHost);
-  host.addOverlay({ key: 'scan', topics: ['scan'], label: tr('Laser scan'), color: 'rgb(255, 85, 85)', tool: tr('Scan') });
+  host.addOverlay({ key: 'scan', topics: ['scan'], label: tr('lds03-srf.lds03.laser_scan'), color: 'rgb(255, 85, 85)', tool: tr('lds03-srf.lds03.scan') });
   host.addOverlay({ order: 40, order3d: 34, draw2d: in2d(drawScan), draw3d: in3d(draw3dScan) });
 }
 
 export function init(host) {
   addScanDisplay(host);
   const body = host.addPanel('LDS-03');
-  const status = row(body, tr('status'));
-  const scans = row(body, tr('scans'));
-  const bad = row(body, tr('bad packets'));
-  const age = row(body, tr('scan age'));
-  const port = row(body, tr('port'));
+  const status = row(body, tr('lds03-srf.lds03.status'));
+  const scans = row(body, tr('lds03-srf.common.scans'));
+  const bad = row(body, tr('lds03-srf.common.bad_packets'));
+  const age = row(body, tr('lds03-srf.common.scan_age'));
+  const port = row(body, tr('lds03-srf.common.port'));
   for (const node of [scans, bad, age]) node.style.fontWeight = '600';
   const canvas = element('canvas');
   canvas.width = 220;
@@ -104,7 +104,7 @@ export function init(host) {
   let at = 0;
   const show = () => {
     if (!latest || performance.now() - at > 3000) {
-      setLevel(status, tr('no data (%s)', NAME));
+      setLevel(status, tr('lds03-srf.lds03.no_data_2', NAME));
       for (const node of [scans, bad, age, port]) setLevel(node, '-');
       return;
     }
@@ -114,7 +114,7 @@ export function init(host) {
     setLevel(scans, get('scans'));
     setLevel(bad, get('bad_packets'), get('bad_packets') === '0' ? 'ok' : 'warn');
     setLevel(age, `${get('scan_age')} s`, Number(get('scan_age')) > 2 ? 'warn' : '');
-    setLevel(port, tr('%s · connected %s', get('port'), get('connected')));
+    setLevel(port, tr('lds03-srf.common.connected', get('port'), get('connected')));
   };
 
   // Seen from above: robot forward is up, rings every metre.
