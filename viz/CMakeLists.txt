@@ -43,3 +43,5 @@ if(TARGET srf_viz::tui AND TARGET lds03_srf_viz_core AND NOT TARGET lds03_srf_vi
     add_test(NAME lds03_srf_viz_tests COMMAND lds03_srf_viz_tests)
   endif()
 endif()
+
+srf_engine_translations(lds03_srf_viz_core lds03_srf_viz_qt lds03_srf_viz_web)  # ../lang/ko.json

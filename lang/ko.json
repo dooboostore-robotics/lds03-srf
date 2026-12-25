@@ -1,0 +1,15 @@
+{
+  "%1 · connected %2": "%1 · 연결 %2",
+  "%s · connected %s": "%s · 연결 %s",
+  ": no data (not in diagnostics for 3 s)": ": 데이터 없음 (3초 동안 diagnostics에 없다)",
+  "LDS-03 (lidar)": "LDS-03 (라이다)",
+  "Laser scan": "레이저 스캔",
+  "Scan": "스캔",
+  "bad packets": "깨진 패킷",
+  "no data (%1)": "데이터 없음 (%1)",
+  "no data (%s)": "데이터 없음 (%s)",
+  "port": "포트",
+  "scan age": "스캔 나이",
+  "scans": "스캔",
+  "status": "상태"
+}

@@ -21,8 +21,8 @@ SRF_TEST(lds03_screen_shows_device_values) {
   srf_viz::tui::TuiDriver drive(app, 120, 30);
 
   drive.press("i");  // 탭 글자 = 바로 그 탭
-  CHECK(drive.shows("메인 › LDS-03 (라이다)"));
-  CHECK(drive.shows("LDS-03: 데이터 없음"));
+  CHECK(drive.shows("Main › LDS-03 (lidar)"));
+  CHECK(drive.shows("LDS-03: no data"));
 
   msgs::DiagnosticArray array;
   msgs::DiagnosticStatus other;  // 다른 장치 — 보이면 안 된다
@@ -40,8 +40,8 @@ SRF_TEST(lds03_screen_shows_device_values) {
     drive.draw();
   }
   CHECK(drive.shows("LDS-03  warming up"));
-  CHECK(drive.shows("스캔       ") && drive.shows("  1500"));  // 라벨 · 물결 · 값
-  CHECK(drive.shows("깨진 패킷  3"));
-  CHECK(drive.shows("포트       /dev/ttyUSB0 · 연결 true"));
+  CHECK(drive.shows("scans      ") && drive.shows("  1500"));  // 라벨 · 물결 · 값
+  CHECK(drive.shows("bad packets  3"));
+  CHECK(drive.shows("port         /dev/ttyUSB0 · connected true"));
   CHECK(drive.shows("SHOULD_NOT_SHOW") == false);
 }

@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/plugin.hpp"
 
 namespace srf_viz::core {
@@ -16,7 +17,7 @@ class Lds03TuiPlugin final : public srf_viz::tui::Plugin {
  public:
   explicit Lds03TuiPlugin(std::string status_name = "LDS-03", std::string menu_key = "i");
   ~Lds03TuiPlugin() override;
-  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"lds03", "LDS-03 (라이다)"}; }
+  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"lds03", srf_viz::tr("LDS-03 (lidar)")}; }
   void install(srf_viz::tui::App& app) override;
 
  private:
