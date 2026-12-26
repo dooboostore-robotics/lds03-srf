@@ -115,11 +115,11 @@ void Lds03QtPlugin::initialize(srf_viz::qt::VizHost& host) {
     target->setTextInteractionFlags(Qt::TextSelectableByMouse);
     grid->addWidget(target, row, 1);
   };
-  add_row(srf_viz::tr("lds03-srf.lds03.status"), status_);
-  add_row(srf_viz::tr("lds03-srf.common.scans"), scans_);
-  add_row(srf_viz::tr("lds03-srf.common.bad_packets"), bad_);
-  add_row(srf_viz::tr("lds03-srf.common.scan_age"), age_);
-  add_row(srf_viz::tr("lds03-srf.common.port"), port_);
+  add_row(srf_viz::i18n::tr_later("lds03-srf.lds03.status"), status_);
+  add_row(srf_viz::i18n::tr_later("lds03-srf.common.scans"), scans_);
+  add_row(srf_viz::i18n::tr_later("lds03-srf.common.bad_packets"), bad_);
+  add_row(srf_viz::i18n::tr_later("lds03-srf.common.scan_age"), age_);
+  add_row(srf_viz::i18n::tr_later("lds03-srf.common.port"), port_);
   plot_ = new PolarPlot(panel);
   grid->addWidget(plot_, grid->rowCount(), 0, 1, 2);
   grid->setColumnStretch(1, 1);
