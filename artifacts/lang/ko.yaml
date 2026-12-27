@@ -1,4 +1,4 @@
-extends: default.yaml
+extends: ./default.yaml
 translation:
   "lds03-srf.common.bad_packets": "깨진 패킷"
   "lds03-srf.common.connected": "%s · 연결 %s"
