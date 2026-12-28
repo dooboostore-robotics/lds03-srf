@@ -235,7 +235,7 @@ Optional panels for the [srf-viz](https://github.com/dooboostore-robotics/srf-vi
 | Terminal | `lds03_srf::viz_tui` (`viz/tui/lds03_plugin.hpp`) | `registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });` | `lds03` (main menu, key `i` → "LDS-03 (lidar)" screen) |
 | Web | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
 
-Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf_viz::web::VizWebPlugin`: its `configure()` adds this repo's `artifacts/viz/web` (holding `lds03_srf.js`, built from `viz/web/*.ts`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
+Each `register_*_plugin` takes an optional status name — the node's `diagnostics_name`, default `"LDS-03"`. The web plugin is a `srf_viz::web::VizWebPlugin`: its `configure()` adds this repo's `artifacts/viz/web` (holding `lds03_srf.js`, built from `viz/web/front/*.ts`) to the gateway's static folders, and forwards `scan`, so the app needs no copy of the JS.
 
 Each library is built only where its srf-viz target exists (`srf_viz::qt`, `srf_viz::tui`, `srf_viz::web`). The viewer apps are built inside the srf-viz build, which does not add this driver, so an app viewer adds `viz/` itself — adding it more than once is safe:
 

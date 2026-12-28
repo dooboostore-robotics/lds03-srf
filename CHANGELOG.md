@@ -13,7 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The web plugin is written in TypeScript with SWC (`viz/web/*.ts`) and built into one file, `artifacts/viz/web/lds03_srf.js`, served as `/lds03_srf.js` (was `/plugins/lds03.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.
+- The web plugin is written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/lds03_srf.js`, served as `/lds03_srf.js` (was `/plugins/lds03.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.
 - The texts of the viewer plugins are in `artifacts/lang/`, one file per language, and shown in the language of the viewer (see "Texts in other languages" of srf-engine).
 - Name remapping (`Context::Options::remappings` of srf-engine) also covers the topics the sensor publishes (`scan`).
 - The node header ends in `_node` like its class: `lds03_srf/nodes/lds03.hpp` → `lds03_srf/nodes/lds03_node.hpp` (`Lds03Node` unchanged).
