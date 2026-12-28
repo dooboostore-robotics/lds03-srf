@@ -235,7 +235,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger   # → /dev/tb3_lid
 | 터미널 | `lds03_srf::viz_tui` (`viz/tui/lds03_plugin.hpp`) | `registry.add("lds03", [] { return std::make_unique<lds03_srf::viz::Lds03TuiPlugin>(); });` | `lds03` (메인 메뉴, 키 `i` → "LDS-03 (라이다)" 화면) |
 | 웹 | `lds03_srf::viz_web` (`viz/web/lds03_srf_web_plugin.hpp`) | `lds03_srf::viz::register_web_plugin(registry);` | `lds03` (panel "LDS-03") |
 
-각 `register_*_plugin` 은 상태 이름을 선택 인자로 받는다 — 노드의 `diagnostics_name` 이며 기본값은 `"LDS-03"` 이다. 웹 플러그인은 `srf_viz::web::VizWebPlugin` 이다: `configure()` 가 이 저장소의 `viz/web/www` (`plugins/lds03.js` 가 들어 있음)를 gateway 의 정적 폴더에 추가하고 `scan` 을 전달하므로, 앱에 JS 를 복사할 필요가 없다.
+각 `register_*_plugin` 은 상태 이름을 선택 인자로 받는다 — 노드의 `diagnostics_name` 이며 기본값은 `"LDS-03"` 이다. 웹 플러그인은 `srf_viz::web::VizWebPlugin` 이다: `configure()` 가 이 저장소의 `artifacts/viz/web` (`viz/web/index.ts` 로 지은 `lds03_srf.js` 가 들어 있음)를 gateway 의 정적 폴더에 추가하고 `scan` 을 전달하므로, 앱에 JS 를 복사할 필요가 없다.
 
 각 라이브러리는 해당 srf-viz target (`srf_viz::qt`, `srf_viz::tui`, `srf_viz::web`)이 있을 때만 빌드된다. 뷰어 앱은 srf-viz 빌드 안에서 빌드되는데 srf-viz 는 이 드라이버를 추가하지 않으므로, 앱 뷰어가 직접 `viz/` 를 추가한다 — 여러 번 추가해도 안전하다:
 
@@ -278,7 +278,7 @@ tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 docs/                architecture.md  messages.md
 sim/                 srf-simulator 용 시뮬 LDS-03 — "시뮬레이터" 참고
-viz/                 viewer plugins: core/ (공통) qt/ tui/ web/ tests/ (+ web/www/plugins/lds03.js) — see "Viewer plugins"
+viz/                 viewer plugins: core/ (공통) qt/ tui/ web/ tests/ — see "Viewer plugins"
 ```
 
 ## 라이선스

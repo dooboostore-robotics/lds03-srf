@@ -9,7 +9,7 @@ namespace lds03_srf::viz {
 namespace {
 
 std::string module_path(const std::string& status_name) {
-  std::string module = "/plugins/lds03.js";
+  std::string module = "/lds03_srf.js";
   if (status_name == "LDS-03") return module;
   module += "?status=";
   for (const unsigned char c : status_name) {

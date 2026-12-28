@@ -1,38 +1,28 @@
-import { t } from '../i18n.js';
-import { element, row, setLevel } from './util.js';
+import { t } from 'srf-viz/i18n';
+import { element, row, setLevel } from 'srf-viz/util';
 
 // LDS-03 panel (lds03_srf): the lidar's diagnostics status from Lds03Node — level, message, scans, bad packets,
 // scan age — and a small polar plot of the latest scan. Reads only topics. Status name: ?status=<name> on the module URL.
 const NAME = new URL(import.meta.url).searchParams.get('status') || 'LDS-03';
 const LEVELS = ['ok', 'warn', 'bad'];
 
+type Scan = SrfViz.Messages[4];
+type Diagnostics = SrfViz.Messages[10];
+type Lds03Host = {
+  onTopic(name: 'scan', callback: (scan: Scan) => void): () => void;
+  onTopic(name: 'diagnostics', callback: (message: Diagnostics) => void): () => void;
+  latest(name: 'scan'): Scan | undefined;
+} & SrfViz.Host;
+
 // 지도 위 레이저 점 (key scan, 위쪽 Scan 버튼): scan 토픽을 그 frame 의 TF 로 놓는다
-// ---- srf-viz 코어 app.js 에서 옮긴 그리기 함수가 그대로 돌게, 코어의 전역 이름을 host 로 잇는다 ----
-let host = null;
-let state = null;  // settings · latest · tf — 코어 state 와 같은 모양
-let context = null, context3d = null, worldToScreen = null, project3d = null;
-const topic = (name) => host.latest(name);
-const frameTransform = (...args) => host.frameTransform(...args);
-function bindHost(viewerHost) {
-  host = viewerHost;
-  state = { settings: host.settings, latest: { get: host.latest }, tf: { keys: () => host.tfFrames().values() } };
-}
-const in2d = (draw) => (ctx, info) => {
-  context = ctx;
-  worldToScreen = info.worldToScreen;
-  draw();
-};
-const in3d = (draw) => (ctx, info) => {
-  context3d = ctx;
-  project3d = info.project3d;
-  draw();
-};
+let host: Lds03Host;
+let context: CanvasRenderingContext2D, context3d: CanvasRenderingContext2D, worldToScreen: SrfViz.View2d['worldToScreen'], project3d: SrfViz.View3d['project3d'];  // 지금 그리는 화면의 것
 
 function drawScan() {
-  if (!state.settings.scan) return;
-  const scan = topic('scan');
+  if (!host.settings.scan) return;
+  const scan = host.latest('scan');
   if (!scan) return;
-  const transform = frameTransform(scan.header.frame);
+  const transform = host.frameTransform(scan.header.frame);
   if (!transform) return;
   context.fillStyle = 'rgba(255, 85, 85, 0.9)';  // Qt Viz/RViz와 같은 빨강
   const count = scan.ranges.length;
@@ -53,10 +43,10 @@ function drawScan() {
 }
 
 function draw3dScan() {
-  if (!state.settings.scan) return;
-  const scan = topic('scan');
+  if (!host.settings.scan) return;
+  const scan = host.latest('scan');
   if (!scan) return;
-  const transform = frameTransform(scan.header.frame);
+  const transform = host.frameTransform(scan.header.frame);
   if (!transform) return;
   context3d.fillStyle = 'rgba(255, 85, 85, 0.9)';  // Qt Viz/RViz와 같은 빨강
   const count = scan.ranges.length;
@@ -79,14 +69,16 @@ function draw3dScan() {
   }
 }
 
-function addScanDisplay(viewerHost) {
-  bindHost(viewerHost);
+function addScanDisplay() {
   host.addOverlay({ key: 'scan', topics: ['scan'], label: t('lds03-srf.lds03.laser_scan'), color: 'rgb(255, 85, 85)', tool: t('lds03-srf.lds03.scan') });
-  host.addOverlay({ order: 40, order3d: 34, draw2d: in2d(drawScan), draw3d: in3d(draw3dScan) });
+  host.addOverlay({ order: 40, order3d: 34,
+    draw2d(ctx, info) { context = ctx; worldToScreen = info.worldToScreen; drawScan(); },
+    draw3d(ctx, info) { context3d = ctx; project3d = info.project3d; draw3dScan(); } });
 }
 
-export function init(host) {
-  addScanDisplay(host);
+function lds03(viewerHost: Lds03Host) {
+  host = viewerHost;
+  addScanDisplay();
   const body = host.addPanel('LDS-03');
   const status = row(body, t('lds03-srf.lds03.status'));
   const scans = row(body, t('lds03-srf.common.scans'));
@@ -100,7 +92,7 @@ export function init(host) {
   canvas.style.cssText = 'width: 100%; max-width: 220px; aspect-ratio: 1; justify-self: center; background: #11161d; border-radius: 4px;';
   body.append(canvas);
 
-  let latest = null;
+  let latest: Diagnostics['status'][number] | null = null;
   let at = 0;
   const show = () => {
     if (!latest || performance.now() - at > 3000) {
@@ -109,7 +101,7 @@ export function init(host) {
       return;
     }
     const values = new Map((latest.values || []).map((entry) => [entry.key, entry.value]));
-    const get = (key) => values.get(key) ?? '-';
+    const get = (key: string) => values.get(key) ?? '-';
     setLevel(status, latest.message || '-', LEVELS[Math.min(latest.level, 2)]);
     setLevel(scans, get('scans'));
     setLevel(bad, get('bad_packets'), get('bad_packets') === '0' ? 'ok' : 'warn');
@@ -118,8 +110,8 @@ export function init(host) {
   };
 
   // Seen from above: robot forward is up, rings every metre.
-  const draw = (scan) => {
-    const context = canvas.getContext('2d');
+  const draw = (scan: Scan) => {
+    const context = canvas.getContext('2d')!;
     const size = canvas.width;
     const center = size / 2;
     const range = Math.min(scan.range_max > 0 ? scan.range_max : 4, 4);
@@ -155,7 +147,9 @@ export function init(host) {
   });
   host.onTopic('scan', draw);
   // 로봇 여럿: 보는 로봇의 것을 보인다 — 바꾸면 앞 로봇의 값 · 그림을 지운다
-  window.addEventListener('app-reference', () => { latest = null; show(); canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); });
+  window.addEventListener('app-reference', () => { latest = null; show(); canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height); });
   setInterval(show, 1000);
   show();
 }
+
+export const plugins = { lds03 };

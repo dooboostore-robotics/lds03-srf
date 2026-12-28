@@ -26,7 +26,8 @@ if(TARGET srf_viz::web AND NOT TARGET lds03_srf_viz_web)
   add_library(lds03_srf::viz_web ALIAS lds03_srf_viz_web)
   target_include_directories(lds03_srf_viz_web PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/web)
   target_link_libraries(lds03_srf_viz_web PUBLIC srf_viz::web)
-  target_compile_definitions(lds03_srf_viz_web PRIVATE LDS03_SRF_VIZ_WEB_WWW="${CMAKE_CURRENT_SOURCE_DIR}/web/www")
+  target_compile_definitions(lds03_srf_viz_web PRIVATE LDS03_SRF_VIZ_WEB_WWW="${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/viz/web")
+  srf_viz_web_library(lds03_srf_viz_web)  # web/*.ts → ../artifacts/viz/web/lds03_srf.js
 endif()
 
 if(TARGET srf_viz::tui AND TARGET lds03_srf_viz_core AND NOT TARGET lds03_srf_viz_tui)
