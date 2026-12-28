@@ -1,12 +1,10 @@
 import { t } from 'srf-viz/i18n';
-import { element, row, setLevel } from 'srf-viz/util';
+import defineLds03, { type Lds03, type Scan, type Status } from './Lds03.ts';
 
 // LDS-03 panel (lds03_srf): the lidar's diagnostics status from Lds03Node — level, message, scans, bad packets,
-// scan age — and a small polar plot of the latest scan. Reads only topics. Status name: ?status=<name> on the module URL.
+// scan age — and a small polar plot of the latest scan (Lds03.ts), and the scan on the maps. Reads only topics. Status name: ?status=<name> on the module URL.
 const NAME = new URL(import.meta.url).searchParams.get('status') || 'LDS-03';
-const LEVELS = ['ok', 'warn', 'bad'];
 
-type Scan = SrfViz.Messages[4];
 type Diagnostics = SrfViz.Messages[10];
 type Lds03Host = {
   onTopic(name: 'scan', callback: (scan: Scan) => void): () => void;
@@ -79,63 +77,13 @@ function addScanDisplay() {
 function lds03(viewerHost: Lds03Host) {
   host = viewerHost;
   addScanDisplay();
-  const body = host.addPanel('LDS-03');
-  const status = row(body, t('lds03-srf.lds03.status'));
-  const scans = row(body, t('lds03-srf.common.scans'));
-  const bad = row(body, t('lds03-srf.common.bad_packets'));
-  const age = row(body, t('lds03-srf.common.scan_age'));
-  const port = row(body, t('lds03-srf.common.port'));
-  for (const node of [scans, bad, age]) node.style.fontWeight = '600';
-  const canvas = element('canvas');
-  canvas.width = 220;
-  canvas.height = 220;
-  canvas.style.cssText = 'width: 100%; max-width: 220px; aspect-ratio: 1; justify-self: center; background: #11161d; border-radius: 4px;';
-  body.append(canvas);
+  const panel = document.createElement(defineLds03(window)) as Lds03;
+  panel.about = NAME;
+  host.addPanel('LDS-03').append(panel);
 
-  let latest: Diagnostics['status'][number] | null = null;
+  let latest: Status | null = null;
   let at = 0;
-  const show = () => {
-    if (!latest || performance.now() - at > 3000) {
-      setLevel(status, t('lds03-srf.lds03.no_data_2', NAME));
-      for (const node of [scans, bad, age, port]) setLevel(node, '-');
-      return;
-    }
-    const values = new Map((latest.values || []).map((entry) => [entry.key, entry.value]));
-    const get = (key: string) => values.get(key) ?? '-';
-    setLevel(status, latest.message || '-', LEVELS[Math.min(latest.level, 2)]);
-    setLevel(scans, get('scans'));
-    setLevel(bad, get('bad_packets'), get('bad_packets') === '0' ? 'ok' : 'warn');
-    setLevel(age, `${get('scan_age')} s`, Number(get('scan_age')) > 2 ? 'warn' : '');
-    setLevel(port, t('lds03-srf.common.connected', get('port'), get('connected')));
-  };
-
-  // Seen from above: robot forward is up, rings every metre.
-  const draw = (scan: Scan) => {
-    const context = canvas.getContext('2d')!;
-    const size = canvas.width;
-    const center = size / 2;
-    const range = Math.min(scan.range_max > 0 ? scan.range_max : 4, 4);
-    const scale = (center - 4) / range;
-    context.clearRect(0, 0, size, size);
-    context.strokeStyle = '#2a3340';
-    for (let metre = 1; metre <= range; metre += 1) {
-      context.beginPath();
-      context.arc(center, center, metre * scale, 0, Math.PI * 2);
-      context.stroke();
-    }
-    context.beginPath();
-    context.moveTo(center, center);
-    context.lineTo(center, 4);
-    context.stroke();
-    context.fillStyle = 'rgb(255, 85, 85)';
-    const ranges = scan.ranges || [];
-    for (let i = 0; i < ranges.length; i += 1) {
-      const r = ranges[i];
-      if (!Number.isFinite(r) || r < scan.range_min || r > range) continue;
-      const angle = scan.angle_min + i * scan.angle_increment;
-      context.fillRect(center - r * Math.sin(angle) * scale - 1, center - r * Math.cos(angle) * scale - 1, 2, 2);
-    }
-  };
+  const show = () => panel.show(performance.now() - at > 3000 ? null : latest);
 
   host.onTopic('diagnostics', (message) => {
     for (const item of (message.status || [])) {
@@ -145,9 +93,9 @@ function lds03(viewerHost: Lds03Host) {
     }
     show();
   });
-  host.onTopic('scan', draw);
+  host.onTopic('scan', (scan) => panel.plot(scan));
   // 로봇 여럿: 보는 로봇의 것을 보인다 — 바꾸면 앞 로봇의 값 · 그림을 지운다
-  window.addEventListener('app-reference', () => { latest = null; show(); canvas.getContext('2d')!.clearRect(0, 0, canvas.width, canvas.height); });
+  window.addEventListener('app-reference', () => { latest = null; show(); panel.plot(null); });
   setInterval(show, 1000);
   show();
 }
