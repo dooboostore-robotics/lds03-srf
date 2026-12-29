@@ -86,6 +86,7 @@ Lds03QtPlugin::Lds03QtPlugin(std::string status_name)
 
 void Lds03QtPlugin::initialize(srf_viz::qt::VizHost& host) {
   host_ = &host;
+  host.add_display_tool("scan");
   host.model().node().subscribe<srf_engine::msgs::DiagnosticArray>(
       "diagnostics",
       [state = state_, name = status_name_, model = &host.model()](const srf_engine::msgs::DiagnosticArray& array) {
