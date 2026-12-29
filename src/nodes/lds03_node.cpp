@@ -28,14 +28,13 @@ Lds03Node::Lds03Node(srf_engine::Context& context, std::unique_ptr<LdsBaseHardwa
 
 Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std::string name,
                      std::map<std::string, srf_engine::ParamValue> parameters)
-    : Node(context, std::move(name), std::move(parameters)), device_(device) {
+    : LifecycleNode(context, std::move(name), std::move(parameters)), device_(device) {
   // 토픽 · 프레임은 켤 때 센서에 박혀 읽기 전용, 주기는 바꾸면 센서를 그 주기로 다시 등록
   const srf_engine::msgs::rcl_interfaces::ParameterDescriptor read_only{.read_only = true};
   const std::string topic = declare_parameter<std::string>("topic", "scan", read_only);
   const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan", read_only);
-  const double period = declare_parameter<double>("period", 0.1, positive, [this](const double& value) {
-    if (!sensor_) return;
-    this->context().devices().remove(this->name());  // Lds03Sensor 는 start/stop 이 없어 장치는 그대로 돈다
+  period_ = declare_parameter<double>("period", 0.1, positive, [this](const double& value) {
+    if (!this->context().devices().remove(this->name())) return;  // configure 전: on_configure 가 새 값을 쓴다. Lds03Sensor 는 start/stop 이 없어 장치는 그대로 돈다
     if (!this->context().devices().add(*sensor_, this->name(), value)) {
       logger().warn("Lds03Node: could not re-register sensor '%s'", this->name().c_str());
     }
@@ -53,20 +52,44 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
   hardware_id_ = declare_parameter<std::string>("hardware_id", "");
 
   switch_topic(topic, {.parameter = "enable_scan", .warning = "SLAM · 충돌 감시 · costmap 이 라이다를 못 본다 (충돌 감시는 로봇을 세운다)"});
-  device_.start();
   sensor_ = std::make_unique<Lds03Sensor>(context, device_, resolve_name(topic), frame_id, this->name());  // 센서는 Context 로 바로 발행한다: 이름 바꾸기 (remappings) 를 여기서 푼다
   apply_body_filter();
-  if (!context.devices().add(*sensor_, this->name(), period)) {
-    logger().warn("Lds03Node: could not register sensor '%s' (name taken?)", this->name().c_str());
-  }
   diagnostics_timer_ = create_timer(diagnostics_period, [this] { publish_diagnostics(); });
+  create_wall_timer(0.1, [this] {
+    const bool here = there();
+    follow_device(here, here ? "scans come" : device_.is_connected() ? "connected, waiting for a scan" : "not connected");
+  });
+  autostart();
+}
+
+Lds03Node::CallbackReturn Lds03Node::on_configure(const State&) {
+  device_.start();
+  if (!context().devices().add(*sensor_, name(), period_.value())) {
+    logger().warn("Lds03Node: could not register sensor '%s' (name taken?)", name().c_str());
+  }
+  return CallbackReturn::SUCCESS;
+}
+
+Lds03Node::CallbackReturn Lds03Node::on_activate(const State&) {
+  if (there()) return CallbackReturn::SUCCESS;
+  set_reason(device_.is_connected() ? "connected, waiting for a scan" : "not connected");
+  return CallbackReturn::FAILURE;  // active with the first scan
+}
+
+Lds03Node::CallbackReturn Lds03Node::on_cleanup(const State&) {
+  context().devices().remove(name());
+  device_.stop();
+  there_ = false;
+  return CallbackReturn::SUCCESS;
+}
+
+bool Lds03Node::there() {
+  there_ = device_.is_connected() && (there_ || device_.scan_age() <= data_timeout_.value());
+  return there_;
 }
 
 Lds03Node::~Lds03Node() {
   shutdown();  // 구독 · 타이머 콜백이 아래에서 지우는 멤버를 더 만지지 못하게 (Node::~Node 는 멤버가 사라진 뒤에야 끊는다)
-  diagnostics_timer_.cancel();
-  context().devices().remove(name());
-  device_.stop();
 }
 
 void Lds03Node::apply_body_filter() {

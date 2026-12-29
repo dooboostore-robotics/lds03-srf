@@ -28,7 +28,7 @@ running 8 tests
 [ OK ] lds03_node_periods_live_wiring_read_only
 [ OK ] lds03_node_scan_topic_can_be_remapped
 [ OK ] lds03_node_scan_can_be_switched_off
-all tests passed (5 ran)
+all tests passed (6 ran)
 ```
 
 [Getting started](#getting-started) lists what to install first. With a real lidar, continue at [Use it in your srf project](#use-it-in-your-srf-project).
@@ -127,7 +127,7 @@ You should see `100% tests passed, 0 tests failed out of 1` (`lds03_srf_tests`: 
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see five `[ OK ] lds03_node_…` lines and `all tests passed (5 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Hardware` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
+This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see six `[ OK ] lds03_node_…` lines and `all tests passed (6 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Hardware` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
 
 ### 7. Use it in your project
 
@@ -205,6 +205,8 @@ lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>("
 ```
 
 The node publishes its health on `diagnostics` once a second: connected, port, scans, bad_packets, scan_age.
+
+`Lds03Node` has states ([lifecycle](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/lifecycle.md)): `active` with the first scan, `inactive` while there is no connection, and `active` again when the data is back. `lds03/change_state` with `deactivate` stops all its topics and keeps the lidar turning, `cleanup` stops the lidar; a node a person deactivated stays off until a person activates it. No app needs to do anything. The node looks every 0.1 s, so the first scan of a connection may not be published.
 
 `Lds03Hardware(port, reverse, baud)`:
 

@@ -78,7 +78,9 @@ sequenceDiagram
 - 스탬프는 센서가 스캔을 가져갈 때 찍는다. 그래서 잰 때보다 한 바퀴 도는 시간에 최대 `period` 하나를 더한 만큼 늦다.
 - `stop()` 은 STOP 을 보내고, 읽기 스레드를 끝낸 다음에야 포트를 닫는다. `disconnect()` 는 STOP 을 보내고 포트를 닫는다. 그러면 스레드는 기다리고, `connect()` 를 부르면 포트를 다시 연다.
 
-`diagnostics` 는 매번 새로 정한다. 드라이버에 다른 상태는 없다:
+노드는 `LifecycleNode` 다: 연결되어 스캔이 처음 오면 `active`, 연결이 없으면 `inactive`, 사람이 끄면 켤 때까지 `inactive`. 연결은 있는데 조용해지면 `active` 그대로이고 `diagnostics` 가 경고한다.
+
+`diagnostics` 는 매번 새로 정한다:
 
 | Level | 글 | 언제 |
 |---|---|---|

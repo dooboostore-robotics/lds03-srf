@@ -78,7 +78,9 @@ sequenceDiagram
 - The scan is stamped when the sensor takes it, so the stamp is later than the measurement by the time of the ring plus up to one `period`.
 - `stop()` sends STOP, ends the reader thread and only then closes the port. `disconnect()` sends STOP and closes the port; the thread then waits, and `connect()` lets it open the port again.
 
-`diagnostics` is worked out anew each time; the driver has no other states:
+The node itself is a `LifecycleNode`: `active` from the first scan on a connection, `inactive` while there is no connection, and `inactive` for as long as a person switched it off. A connection that falls silent stays `active`; `diagnostics` warns.
+
+`diagnostics` is worked out anew each time:
 
 | Level | Message | When |
 |---|---|---|

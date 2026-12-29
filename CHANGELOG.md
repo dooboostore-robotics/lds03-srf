@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `Lds03Node` is a `LifecycleNode` (srf-engine): active with the first scan, inactive while there is no connection, and it can be switched off with `lds03/change_state`. It starts by itself as before.
 - The sensor is a `srf_engine::device::Sensor` and registers with `context.devices()` (was `context.sensors()`).
 - **Breaking**: one pattern for the names of all drivers: `LdsDevice` → `LdsBaseHardware`, `Lds03Device` → `Lds03Hardware`, `SimulatedLds` → `SimulatedLdsHardware`, and their files likewise (`..._hardware`, `..._sensor`); the folder `sim/` is `simulator/` (`lds03_srf/simulator/`, target `lds03_srf::simulator`, namespace `simulator`).
 - The web plugin is written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/lds03_srf.js`, served as `/lds03_srf.js` (was `/plugins/lds03.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.

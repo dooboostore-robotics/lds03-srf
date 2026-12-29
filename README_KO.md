@@ -28,7 +28,7 @@ running 8 tests
 [ OK ] lds03_node_periods_live_wiring_read_only
 [ OK ] lds03_node_scan_topic_can_be_remapped
 [ OK ] lds03_node_scan_can_be_switched_off
-all tests passed (5 ran)
+all tests passed (6 ran)
 ```
 
 먼저 깔 것은 [시작하기](#시작하기)에 있다. 진짜 라이다가 있으면 [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)로 간다.
@@ -127,7 +127,7 @@ ctest --test-dir build --output-on-failure
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 다섯 줄과 `all tests passed (5 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Hardware` 로 노드를 만든다.
+`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 여섯 줄과 `all tests passed (6 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Hardware` 로 노드를 만든다.
 
 ### 7. 내 프로젝트에서 사용하기
 
@@ -205,6 +205,8 @@ lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>("
 ```
 
 노드는 자기 상태를 1초마다 `diagnostics` 로 낸다: connected, port, scans, bad_packets, scan_age.
+
+`Lds03Node` 에는 상태가 있다 ([lifecycle](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/lifecycle_KO.md)): 스캔이 처음 오면 `active`, 연결이 없는 동안 `inactive`, 다시 오면 다시 `active` 다. `lds03/change_state` 에 `deactivate` 를 주면 라이다가 도는 채 토픽을 모두 멈추고, `cleanup` 은 라이다를 멈춘다. 사람이 끈 노드는 사람이 켤 때까지 꺼져 있다. 앱이 할 일은 없다. 노드는 0.1 초마다 보므로 연결된 뒤의 첫 스캔은 나가지 않을 수 있다.
 
 `Lds03Hardware(port, reverse, baud)`:
 
