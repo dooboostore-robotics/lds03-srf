@@ -7,14 +7,14 @@
 #include <vector>
 
 #include "lds03_srf/nodes/lds03_node.hpp"
-#include "lds03_srf/lds_device.hpp"
+#include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_engine/time/time.hpp"
 #include "test_framework.hpp"
 
 namespace {
 
-class FakeLds final : public lds03_srf::LdsDevice {
+class FakeLds final : public lds03_srf::LdsBaseHardware {
  public:
   bool started = false;
   void start() override { started = true; }

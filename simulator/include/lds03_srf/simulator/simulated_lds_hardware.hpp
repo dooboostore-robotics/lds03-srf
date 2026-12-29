@@ -1,5 +1,5 @@
 #pragma once
-// A simulated LDS-03: the same LdsDevice interface as the real lidar, fed by srf-simulator.
+// A simulated LDS-03: the same LdsBaseHardware interface as the real lidar, fed by srf-simulator.
 //   As a simulator plugin it finds the robot's LidarMount (or a tool attaches one directly) and takes the robot's true scans.
 //   On take_scan() it adds what the real unit does: range noise and beam dropout (measured on a real LDS-03), and the
 //   sectors the robot's own body hides (robot-specific, given by the app). With noisy = false the scan passes through clean.
@@ -13,11 +13,11 @@
 #include <utility>
 #include <vector>
 
-#include "lds03_srf/lds_device.hpp"
+#include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_simulator/mounts/lidar_mount.hpp"
 #include "srf_simulator/sim_plugin.hpp"
 
-namespace lds03_srf::sim {
+namespace lds03_srf::simulator {
 
 struct SimulatedLdsOptions {
   bool noisy = true;
@@ -28,10 +28,10 @@ struct SimulatedLdsOptions {
   std::vector<std::pair<double, double>> blocked_sectors;
 };
 
-class SimulatedLds final : public lds03_srf::LdsDevice, public srf_simulator::SimPlugin {
+class SimulatedLdsHardware final : public lds03_srf::LdsBaseHardware, public srf_simulator::SimPlugin {
  public:
-  explicit SimulatedLds(SimulatedLdsOptions options = {});
-  ~SimulatedLds() override;
+  explicit SimulatedLdsHardware(SimulatedLdsOptions options = {});
+  ~SimulatedLdsHardware() override;
 
   // srf_simulator::SimPlugin: needs the robot's LidarMount
   void initialize(srf_simulator::SimHost& host, srf_simulator::RobotSlot& robot) override;  // attaches to that robot's mount
@@ -39,7 +39,7 @@ class SimulatedLds final : public lds03_srf::LdsDevice, public srf_simulator::Si
   void attach(srf_simulator::mounts::LidarMount& lidar);
   void detach();
 
-  // lds03_srf::LdsDevice
+  // lds03_srf::LdsBaseHardware
   void start() override { connected_.store(true); }
   void stop() override { connected_.store(false); }
   void connect() override { connected_.store(true); }
@@ -65,4 +65,4 @@ class SimulatedLds final : public lds03_srf::LdsDevice, public srf_simulator::Si
   bool has_scan_ = false;
 };
 
-}  // namespace lds03_srf::sim
+}  // namespace lds03_srf::simulator

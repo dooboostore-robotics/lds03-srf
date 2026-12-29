@@ -3,7 +3,7 @@
 #include <utility>
 
 #include "lds03_srf/lds03_sensor.hpp"
-#include "lds03_srf/lds_device.hpp"
+#include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"
 #include "srf_engine/util/strings.hpp"
@@ -20,13 +20,13 @@ void add_value(srf_engine::msgs::DiagnosticStatus& status, std::string key, std:
 }
 }  // namespace
 
-Lds03Node::Lds03Node(srf_engine::Context& context, std::unique_ptr<LdsDevice> device, std::string name,
+Lds03Node::Lds03Node(srf_engine::Context& context, std::unique_ptr<LdsBaseHardware> device, std::string name,
                      std::map<std::string, srf_engine::ParamValue> parameters)
     : Lds03Node(context, *device, std::move(name), std::move(parameters)) {
   owned_ = std::move(device);
 }
 
-Lds03Node::Lds03Node(srf_engine::Context& context, LdsDevice& device, std::string name,
+Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std::string name,
                      std::map<std::string, srf_engine::ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)), device_(device) {
   // 토픽 · 프레임은 켤 때 센서에 박혀 읽기 전용, 주기는 바꾸면 센서를 그 주기로 다시 등록

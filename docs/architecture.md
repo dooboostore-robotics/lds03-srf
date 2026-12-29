@@ -2,7 +2,7 @@ English · [한국어](architecture_KO.md)
 
 # Architecture
 
-> **Summary**: `Lds03Node` runs one lidar. `Lds03Device` reads the serial port on its own thread and puts the packets together to one ring of 360 beams; `Lds03Sensor` picks the ring up, drops the robot's own body and publishes `scan`. After an unplug the device opens the port again by itself. Topics and parameters are in the [README](../README.md), the packet bytes in [messages](messages.md).
+> **Summary**: `Lds03Node` runs one lidar. `Lds03Hardware` reads the serial port on its own thread and puts the packets together to one ring of 360 beams; `Lds03Sensor` picks the ring up, drops the robot's own body and publishes `scan`. After an unplug the device opens the port again by itself. Topics and parameters are in the [README](../README.md), the packet bytes in [messages](messages.md).
 
 ## Parts
 
@@ -10,13 +10,13 @@ English · [한국어](architecture_KO.md)
 flowchart LR
     LID["LDS-03"] <-->|bytes| DEV
     subgraph N["Lds03Node"]
-        subgraph D["Lds03Device"]
+        subgraph D["Lds03Hardware"]
             DEV["reader thread"] --> PAR["LdsParser<br/>newest ring"]
         end
         PAR --> SEN["Lds03Sensor<br/>body filter"]
         TIM["diagnostics<br/>timer"]
     end
-    SIM["SimulatedLds"] -.-> SEN
+    SIM["SimulatedLdsHardware"] -.-> SEN
     SEN --> OUT["scan"]
     TIM --> DIA["diagnostics"]
 ```
@@ -25,16 +25,16 @@ flowchart LR
 |---|---|---|
 | node | `Lds03Node` | Parameters, starts the device, registers the sensor, `diagnostics` |
 | sensor | `Lds03Sensor` | Takes a finished ring, drops returns inside `body_box`, publishes |
-| interface | `LdsDevice` | What the sensor talks to |
-| device | `Lds03Device` | Serial port, motor start and stop, reconnecting |
+| interface | `LdsBaseHardware` | What the sensor talks to |
+| device | `Lds03Hardware` | Serial port, motor start and stop, reconnecting |
 | parser | `LdsParser` | Bytes → packets → one ring; no serial port, so it is tested alone |
-| stand-in | `lds03_srf::sim::SimulatedLds` | The same interface, fed by srf-simulator |
+| stand-in | `lds03_srf::simulator::SimulatedLdsHardware` | The same interface, fed by srf-simulator |
 
 ## Threads
 
 | Thread | Runs | Notes |
 |---|---|---|
-| reader | `Lds03Device::reader_loop` | Waits at most 100 ms for bytes, parses, opens the port again |
+| reader | `Lds03Hardware::reader_loop` | Waits at most 100 ms for bytes, parses, opens the port again |
 | sensor loop | `context.sensors()` → `Lds03Sensor::read` | One thread for all sensors of the app, every `period`. With simulated time there is no such thread: the thread that moves the time calls it |
 | node callbacks | the strand of the node | The diagnostics timer and parameter changes |
 
@@ -45,7 +45,7 @@ One ring, then an unplug:
 ```mermaid
 sequenceDiagram
     participant L as LDS-03
-    participant D as Lds03Device
+    participant D as Lds03Hardware
     participant S as Lds03Sensor
     participant V as SLAM, viewer
     D->>L: open the port, DTR low, 100 ms, START

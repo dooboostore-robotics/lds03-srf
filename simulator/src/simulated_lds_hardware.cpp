@@ -1,26 +1,26 @@
-#include "lds03_srf/sim/simulated_lds.hpp"
+#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <limits>
 
-namespace lds03_srf::sim {
+namespace lds03_srf::simulator {
 
-SimulatedLds::SimulatedLds(SimulatedLdsOptions options)
+SimulatedLdsHardware::SimulatedLdsHardware(SimulatedLdsOptions options)
     : srf_simulator::SimPlugin({"lds03_srf.lds03", "LDS-03 (sim)", "1.0", {"LidarMount"}}), options_(std::move(options)), rng_(options_.seed) {}
 
-SimulatedLds::~SimulatedLds() { detach(); }
+SimulatedLdsHardware::~SimulatedLdsHardware() { detach(); }
 
-void SimulatedLds::initialize(srf_simulator::SimHost& /*host*/, srf_simulator::RobotSlot& robot) {
+void SimulatedLdsHardware::initialize(srf_simulator::SimHost& /*host*/, srf_simulator::RobotSlot& robot) {
   auto* lidar = robot.mount<srf_simulator::mounts::LidarMount>();
   if (lidar == nullptr) {
-    std::fprintf(stderr, "[lds03_srf::sim] the robot has no LidarMount — no scans\n");
+    std::fprintf(stderr, "[lds03_srf::simulator] the robot has no LidarMount — no scans\n");
     return;
   }
   attach(*lidar);
 }
 
-void SimulatedLds::attach(srf_simulator::mounts::LidarMount& lidar) {
+void SimulatedLdsHardware::attach(srf_simulator::mounts::LidarMount& lidar) {
   lidar_ = &lidar;
   lidar.set_scan_callback([this](const srf_engine::msgs::LaserScan& scan) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -31,12 +31,12 @@ void SimulatedLds::attach(srf_simulator::mounts::LidarMount& lidar) {
   });
 }
 
-void SimulatedLds::detach() {
+void SimulatedLdsHardware::detach() {
   if (lidar_ != nullptr) lidar_->set_scan_callback({});
   lidar_ = nullptr;
 }
 
-std::optional<srf_engine::msgs::LaserScan> SimulatedLds::take_scan(double stamp) {
+std::optional<srf_engine::msgs::LaserScan> SimulatedLdsHardware::take_scan(double stamp) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (!scan_) return std::nullopt;
   auto scan = std::move(scan_);
@@ -65,22 +65,22 @@ std::optional<srf_engine::msgs::LaserScan> SimulatedLds::take_scan(double stamp)
   return scan;
 }
 
-std::uint64_t SimulatedLds::scans() const {
+std::uint64_t SimulatedLdsHardware::scans() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return scans_;
 }
 
-double SimulatedLds::scan_age() const {
+double SimulatedLdsHardware::scan_age() const {
   std::lock_guard<std::mutex> lock(mutex_);
   if (!has_scan_) return 1e9;
   return std::chrono::duration<double>(std::chrono::steady_clock::now() - last_scan_).count();
 }
 
-std::string SimulatedLds::noise_summary() const {
+std::string SimulatedLdsHardware::noise_summary() const {
   if (!options_.noisy) return "off";
   char buffer[128];
   std::snprintf(buffer, sizeof(buffer), "range sigma=%.3f m dropout=%.2f%%", options_.range_sigma, options_.dropout * 100.0);
   return buffer;
 }
 
-}  // namespace lds03_srf::sim
+}  // namespace lds03_srf::simulator

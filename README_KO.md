@@ -42,8 +42,8 @@ ROS 2 스타일의 C++ 로보틱스 프레임워크 [srf](https://github.com/doo
 | 계층 | 클래스 | 하는 일 |
 |---|---|---|
 | **노드** | `lds03_srf::Lds03Node` | **직접 만드는 건 이것 하나뿐이다.** 라이다를 시작하고, 아래의 센서를 만들어 `context.sensors()` 에 등록하며, 소멸될 때 등록을 해제한다. srf 파라미터로 설정한다. |
-| 장치 | `lds03_srf::Lds03Device` | USB2LDS 시리얼 포트를 열고 (230400 baud, 10 Hz), 모터를 돌리고, 읽기 스레드에서 패킷을 파싱하며, 케이블이 빠지면 다시 연결한다. |
-| 장치 인터페이스 | `lds03_srf::LdsDevice` | 센서 노드가 대화하는 상대다. 이걸 구현하면 시뮬레이터 대역을 끼울 수 있다. |
+| 장치 | `lds03_srf::Lds03Hardware` | USB2LDS 시리얼 포트를 열고 (230400 baud, 10 Hz), 모터를 돌리고, 읽기 스레드에서 패킷을 파싱하며, 케이블이 빠지면 다시 연결한다. |
+| 장치 인터페이스 | `lds03_srf::LdsBaseHardware` | 센서 노드가 대화하는 상대다. 이걸 구현하면 시뮬레이터 대역을 끼울 수 있다. |
 | 패킷 파서 | `lds03_srf::LdsParser` | 순수 파서 (시리얼 없음): 바이트를 넣으면 360 빔 한 바퀴가 나온다. 단위 테스트가 있다. |
 | 센서 노드 | `lds03_srf::Lds03Sensor` | `srf_engine::msgs::LaserScan` 을 내는 `srf_engine::sensor::Sensor`. |
 
@@ -51,7 +51,7 @@ ROS 2 스타일의 C++ 로보틱스 프레임워크 [srf](https://github.com/doo
 
 ```mermaid
 flowchart LR
-    C["LDS-03<br/>USB 시리얼"] --> D["Lds03Device<br/>한 바퀴 360 빔"]
+    C["LDS-03<br/>USB 시리얼"] --> D["Lds03Hardware<br/>한 바퀴 360 빔"]
     S["시뮬레이터"] -.-> N
     D --> N["Lds03Node<br/>몸체 거르기"]
     N -->|scan| M["SLAM<br/>충돌 감시"]
@@ -127,7 +127,7 @@ ctest --test-dir build --output-on-failure
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 다섯 줄과 `all tests passed (5 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Device` 로 노드를 만든다.
+`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 다섯 줄과 `all tests passed (5 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Hardware` 로 노드를 만든다.
 
 ### 7. 내 프로젝트에서 사용하기
 
@@ -175,11 +175,11 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 [시작하기 › 7](#7-내-프로젝트에서-사용하기) 처럼 라이브러리를 빌드에 추가한 뒤 노드를 만든다:
 
 ```cpp
-#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"  // context.sensors()
 
-lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, 없으면 /dev/ttyUSB0
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""));  // "" = /dev/tb3_lidar, 없으면 /dev/ttyUSB0
 // ...다른 node 들을 만든 뒤, 하드웨어 루프를 한 번 시작:
 context.sensors().start();
 ```
@@ -197,16 +197,16 @@ context.sensors().start();
 실행 중 변경은 노드의 표준 파라미터 서비스(`<name>/set_parameters`, 예를 들어 웹 뷰어의 파라미터 패널)로 한다. TurtleBot3 Waffle Pi 예시:
 
 ```cpp
-#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 
-lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""), "lds03",
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
                            {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
 ```
 
 노드는 자기 상태를 1초마다 `diagnostics` 로 낸다: connected, port, scans, bad_packets, scan_age.
 
-`Lds03Device(port, reverse, baud)`:
+`Lds03Hardware(port, reverse, baud)`:
 
 | 인자 | 기본값 | 의미 |
 |---|---|---|
@@ -248,13 +248,13 @@ target_link_libraries(my_viz_web PRIVATE lds03_srf::viz_web)   # 또는 lds03_sr
 
 ## 시뮬레이터
 
-시뮬레이터의 ray caster 로 `lds03_srf::LdsDevice` 를 구현하고, 그 참조를 같은 `Lds03Node` 에 넘긴다 (`Lds03Node node(context, my_sim_lidar);` — 빌려 쓰는 것이지 소유하지 않음). 나머지 로봇 코드는 차이를 알 수 없다.
+시뮬레이터의 ray caster 로 `lds03_srf::LdsBaseHardware` 를 구현하고, 그 참조를 같은 `Lds03Node` 에 넘긴다 (`Lds03Node node(context, my_sim_lidar);` — 빌려 쓰는 것이지 소유하지 않음). 나머지 로봇 코드는 차이를 알 수 없다.
 
-`sim/` 에 [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) 용으로 그런 라이다가 있다: `lds03_srf::sim::SimulatedLds` (`lds03_srf/sim/simulated_lds.hpp`), 로봇의 `LidarMount` 를 읽는 시뮬레이터 플러그인이다.
+`simulator/` 에 [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) 용으로 그런 라이다가 있다: `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/simulated_lds_hardware.hpp`), 로봇의 `LidarMount` 를 읽는 시뮬레이터 플러그인이다.
 
 ```cmake
-add_subdirectory(<path>/lds03-srf/sim ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_sim)  # srf-simulator 뒤에
-target_link_libraries(my_simulator PRIVATE lds03_srf::sim)
+add_subdirectory(<path>/lds03-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_simulator)  # srf-simulator 뒤에
+target_link_libraries(my_simulator PRIVATE lds03_srf::simulator)
 ```
 
 | `SimulatedLdsOptions` | 기본값 | 의미 |
@@ -272,12 +272,12 @@ target_link_libraries(my_simulator PRIVATE lds03_srf::sim)
 ## 디렉터리 구조
 
 ```
-include/lds03_srf/   nodes/lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
-src/                 nodes/lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
+include/lds03_srf/   nodes/lds03_node.hpp  lds_base_hardware.hpp  lds03_hardware.hpp  lds03_sensor.hpp
+src/                 nodes/lds03_node.cpp  lds03_hardware.cpp  lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 docs/                architecture.md  messages.md
-sim/                 srf-simulator 용 시뮬 LDS-03 — "시뮬레이터" 참고
+simulator/                 srf-simulator 용 시뮬 LDS-03 — "시뮬레이터" 참고
 viz/                 viewer plugins: core/ (공통) qt/ tui/ web/ tests/ — see "Viewer plugins"
 ```
 

@@ -2,7 +2,7 @@
 
 # 구조
 
-> **요약**: `Lds03Node` 가 라이다 하나를 돌린다. `Lds03Device` 는 자기 스레드에서 시리얼 포트를 읽어 패킷을 빔 360 개짜리 한 바퀴로 맞추고, `Lds03Sensor` 는 그 바퀴를 가져와 로봇 자신의 몸을 빼고 `scan` 을 낸다. 뽑힌 뒤에는 장치가 스스로 포트를 다시 연다. 토픽과 파라미터는 [README](../README_KO.md), 패킷의 바이트는 [메시지](messages_KO.md) 에 있다.
+> **요약**: `Lds03Node` 가 라이다 하나를 돌린다. `Lds03Hardware` 는 자기 스레드에서 시리얼 포트를 읽어 패킷을 빔 360 개짜리 한 바퀴로 맞추고, `Lds03Sensor` 는 그 바퀴를 가져와 로봇 자신의 몸을 빼고 `scan` 을 낸다. 뽑힌 뒤에는 장치가 스스로 포트를 다시 연다. 토픽과 파라미터는 [README](../README_KO.md), 패킷의 바이트는 [메시지](messages_KO.md) 에 있다.
 
 ## 부분
 
@@ -10,13 +10,13 @@
 flowchart LR
     LID["LDS-03"] <-->|바이트| DEV
     subgraph N["Lds03Node"]
-        subgraph D["Lds03Device"]
+        subgraph D["Lds03Hardware"]
             DEV["읽기 스레드"] --> PAR["LdsParser<br/>가장 새 바퀴"]
         end
         PAR --> SEN["Lds03Sensor<br/>몸 빼기"]
         TIM["진단<br/>타이머"]
     end
-    SIM["SimulatedLds"] -.-> SEN
+    SIM["SimulatedLdsHardware"] -.-> SEN
     SEN --> OUT["scan"]
     TIM --> DIA["diagnostics"]
 ```
@@ -25,16 +25,16 @@ flowchart LR
 |---|---|---|
 | 노드 | `Lds03Node` | 파라미터, 장치 시작, 센서 등록, `diagnostics` |
 | 센서 | `Lds03Sensor` | 다 된 바퀴를 가져와 `body_box` 안의 반사를 빼고 낸다 |
-| 인터페이스 | `LdsDevice` | 센서가 말을 거는 상대 |
-| 장치 | `Lds03Device` | 시리얼 포트, 모터 시작과 멈춤, 다시 잇기 |
+| 인터페이스 | `LdsBaseHardware` | 센서가 말을 거는 상대 |
+| 장치 | `Lds03Hardware` | 시리얼 포트, 모터 시작과 멈춤, 다시 잇기 |
 | 파서 | `LdsParser` | 바이트 → 패킷 → 한 바퀴. 시리얼 포트가 없어 따로 시험한다 |
-| 대역 | `lds03_srf::sim::SimulatedLds` | 같은 인터페이스. srf-simulator 가 값을 준다 |
+| 대역 | `lds03_srf::simulator::SimulatedLdsHardware` | 같은 인터페이스. srf-simulator 가 값을 준다 |
 
 ## 스레드
 
 | 스레드 | 도는 것 | 참고 |
 |---|---|---|
-| 읽기 | `Lds03Device::reader_loop` | 바이트를 최대 100 ms 기다려 해석하고, 포트를 다시 연다 |
+| 읽기 | `Lds03Hardware::reader_loop` | 바이트를 최대 100 ms 기다려 해석하고, 포트를 다시 연다 |
 | 센서 루프 | `context.sensors()` → `Lds03Sensor::read` | 앱의 모든 센서에 스레드 하나, `period` 마다. 시뮬레이션 시각에서는 이 스레드가 없다: 시각을 움직이는 스레드가 부른다 |
 | 노드 콜백 | 노드의 strand | 진단 타이머와 파라미터 바꾸기 |
 
@@ -45,7 +45,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant L as LDS-03
-    participant D as Lds03Device
+    participant D as Lds03Hardware
     participant S as Lds03Sensor
     participant V as SLAM, 뷰어
     D->>L: 포트 열기, DTR low, 100 ms, START

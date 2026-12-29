@@ -4,12 +4,12 @@
 #include <limits>
 #include <utility>
 
-#include "lds03_srf/lds_device.hpp"
+#include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/qos.hpp"
 
 namespace lds03_srf {
 
-Lds03Sensor::Lds03Sensor(srf_engine::Context& context, LdsDevice& device, std::string topic,
+Lds03Sensor::Lds03Sensor(srf_engine::Context& context, LdsBaseHardware& device, std::string topic,
                          std::string frame_id, std::string node)
     : srf_engine::sensor::Sensor(context), device_(device), topic_(std::move(topic)),
       frame_id_(std::move(frame_id)), node_(std::move(node)) {}

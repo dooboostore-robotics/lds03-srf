@@ -2,7 +2,7 @@ English · [한국어](messages_KO.md)
 
 # Serial packets
 
-> **Summary**: what goes over the USB serial port between the LDS-03 and `Lds03Device` (230400 baud, 8 data bits, numbers low byte first), and how it becomes a `sensor_msgs/LaserScan`. As read by `LdsParser` in `src/lds03_device.cpp`.
+> **Summary**: what goes over the USB serial port between the LDS-03 and `Lds03Hardware` (230400 baud, 8 data bits, numbers low byte first), and how it becomes a `sensor_msgs/LaserScan`. As read by `LdsParser` in `src/lds03_hardware.cpp`.
 
 ```mermaid
 classDiagram

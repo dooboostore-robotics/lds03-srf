@@ -42,8 +42,8 @@ It ships both layers you need on a robot:
 | Layer | Class | What it does |
 |---|---|---|
 | **Node** | `lds03_srf::Lds03Node` | **The one thing to create.** Starts the lidar, creates the sensor below and registers it with `context.sensors()`; unregisters on destruction. Configured through srf parameters. |
-| Device | `lds03_srf::Lds03Device` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
-| Device interface | `lds03_srf::LdsDevice` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
+| Device | `lds03_srf::Lds03Hardware` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
+| Device interface | `lds03_srf::LdsBaseHardware` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
 | Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
 | Sensor node | `lds03_srf::Lds03Sensor` | An `srf_engine::sensor::Sensor` that publishes `srf_engine::msgs::LaserScan`. |
 
@@ -51,7 +51,7 @@ It ships both layers you need on a robot:
 
 ```mermaid
 flowchart LR
-    C["LDS-03<br/>USB serial"] --> D["Lds03Device<br/>one ring, 360 beams"]
+    C["LDS-03<br/>USB serial"] --> D["Lds03Hardware<br/>one ring, 360 beams"]
     S["simulator"] -.-> N
     D --> N["Lds03Node<br/>body filter"]
     N -->|scan| M["SLAM<br/>collision monitor"]
@@ -127,7 +127,7 @@ You should see `100% tests passed, 0 tests failed out of 1` (`lds03_srf_tests`: 
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see five `[ OK ] lds03_node_…` lines and `all tests passed (5 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Device` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
+This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see five `[ OK ] lds03_node_…` lines and `all tests passed (5 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Hardware` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
 
 ### 7. Use it in your project
 
@@ -175,11 +175,11 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 Add the library to your build as in [Getting started › 7](#7-use-it-in-your-project), then create the node:
 
 ```cpp
-#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "srf_engine/sensor/sensor_manager.hpp"  // context.sensors()
 
-lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
 // ...create your other nodes, then run the hardware loops once:
 context.sensors().start();
 ```
@@ -197,16 +197,16 @@ context.sensors().start();
 Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
 
 ```cpp
-#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 
-lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Device>(""), "lds03",
+lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
                            {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
 ```
 
 The node publishes its health on `diagnostics` once a second: connected, port, scans, bad_packets, scan_age.
 
-`Lds03Device(port, reverse, baud)`:
+`Lds03Hardware(port, reverse, baud)`:
 
 | Argument | Default | Meaning |
 |---|---|---|
@@ -248,13 +248,13 @@ This repo's own `CMakeLists.txt` also ends with `add_subdirectory(viz)`, which b
 
 ## Simulator
 
-Implement `lds03_srf::LdsDevice` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
+Implement `lds03_srf::LdsBaseHardware` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
 
-`sim/` has such a lidar for [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator): `lds03_srf::sim::SimulatedLds` (`lds03_srf/sim/simulated_lds.hpp`), a simulator plugin that reads the robot's `LidarMount`.
+`simulator/` has such a lidar for [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator): `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/simulated_lds_hardware.hpp`), a simulator plugin that reads the robot's `LidarMount`.
 
 ```cmake
-add_subdirectory(<path>/lds03-srf/sim ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_sim)  # after srf-simulator
-target_link_libraries(my_simulator PRIVATE lds03_srf::sim)
+add_subdirectory(<path>/lds03-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_simulator)  # after srf-simulator
+target_link_libraries(my_simulator PRIVATE lds03_srf::simulator)
 ```
 
 | `SimulatedLdsOptions` | Default | Meaning |
@@ -272,12 +272,12 @@ Not measured yet on a robot: CPU load, the rate reached, the delay from the meas
 ## Layout
 
 ```
-include/lds03_srf/   nodes/lds03_node.hpp  lds_device.hpp  lds03_device.hpp  lds03_sensor.hpp
-src/                 nodes/lds03_node.cpp  lds03_device.cpp  lds03_sensor.cpp
+include/lds03_srf/   nodes/lds03_node.hpp  lds_base_hardware.hpp  lds03_hardware.hpp  lds03_sensor.hpp
+src/                 nodes/lds03_node.cpp  lds03_hardware.cpp  lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 docs/                architecture.md  messages.md
-sim/                 simulated LDS-03 for srf-simulator — see "Simulator"
+simulator/                 simulated LDS-03 for srf-simulator — see "Simulator"
 viz/                 viewer plugins: core/ (shared) qt/ tui/ web/ tests/ — see "Viewer plugins"
 ```
 

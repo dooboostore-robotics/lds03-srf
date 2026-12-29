@@ -13,7 +13,7 @@
 
 #include "srf_engine/msgs.hpp"
 
-#include "lds03_srf/lds_device.hpp"
+#include "lds03_srf/lds_base_hardware.hpp"
 
 namespace lds03_srf {
 
@@ -53,13 +53,13 @@ class LdsParser {
 // Real LDS-03 serial device: 230400 baud, 10 Hz. USB2LDS only sends data with DTR low.
 // Robot-body returns are filtered in the sensor layer (Lds03Sensor / Lds03Node parameters), not here.
 // Topic/frame are set by the sensor logic layer (Lds03Sensor).
-class Lds03Device final : public LdsDevice {
+class Lds03Hardware final : public LdsBaseHardware {
  public:
-  explicit Lds03Device(std::string port, bool reverse = true, int baud = 230400);
-  ~Lds03Device() override;
+  explicit Lds03Hardware(std::string port, bool reverse = true, int baud = 230400);
+  ~Lds03Hardware() override;
 
-  Lds03Device(const Lds03Device&) = delete;
-  Lds03Device& operator=(const Lds03Device&) = delete;
+  Lds03Hardware(const Lds03Hardware&) = delete;
+  Lds03Hardware& operator=(const Lds03Hardware&) = delete;
 
   void start() override;
   void stop() override;

@@ -1,4 +1,4 @@
-#include "lds03_srf/lds03_device.hpp"
+#include "lds03_srf/lds03_hardware.hpp"
 
 #include <poll.h>
 #include <unistd.h>
@@ -171,7 +171,7 @@ std::optional<std::vector<float>> LdsParser::take_scan() {
   return scan;
 }
 
-Lds03Device::Lds03Device(std::string port, bool reverse, int baud)
+Lds03Hardware::Lds03Hardware(std::string port, bool reverse, int baud)
     : port_(std::move(port)), baud_(baud),
       parser_(LdsParser::kBeams, reverse) {
   if (port_.empty()) {
@@ -179,9 +179,9 @@ Lds03Device::Lds03Device(std::string port, bool reverse, int baud)
   }
 }
 
-Lds03Device::~Lds03Device() { stop(); }
+Lds03Hardware::~Lds03Hardware() { stop(); }
 
-void Lds03Device::start() {
+void Lds03Hardware::start() {
   if (reader_thread_.joinable()) {
     return;
   }
@@ -190,7 +190,7 @@ void Lds03Device::start() {
   reader_thread_ = std::thread([this] { reader_loop(); });
 }
 
-void Lds03Device::stop() {
+void Lds03Hardware::stop() {
   if (stop_.exchange(true)) {
     return;
   }
@@ -208,7 +208,7 @@ void Lds03Device::stop() {
   close_fd();
 }
 
-void Lds03Device::connect() {
+void Lds03Hardware::connect() {
   if (is_connected()) {
     return;
   }
@@ -218,7 +218,7 @@ void Lds03Device::connect() {
   }
 }
 
-void Lds03Device::disconnect() {
+void Lds03Hardware::disconnect() {
   auto_connect_.store(false);
   {
     std::lock_guard<std::mutex> lock(fd_mutex_);
@@ -229,7 +229,7 @@ void Lds03Device::disconnect() {
   close_fd();
 }
 
-void Lds03Device::close_fd() {
+void Lds03Hardware::close_fd() {
   std::lock_guard<std::mutex> lock(fd_mutex_);
   if (fd_ >= 0) {
     srf_engine::serial::close_serial(fd_);
@@ -238,7 +238,7 @@ void Lds03Device::close_fd() {
   connected_.store(false);
 }
 
-bool Lds03Device::send_line(const std::uint8_t* data, std::size_t size) {
+bool Lds03Hardware::send_line(const std::uint8_t* data, std::size_t size) {
   std::lock_guard<std::mutex> lock(fd_mutex_);
   if (fd_ < 0) {
     return false;
@@ -246,7 +246,7 @@ bool Lds03Device::send_line(const std::uint8_t* data, std::size_t size) {
   return srf_engine::serial::write_bytes(fd_, data, size);
 }
 
-void Lds03Device::reader_loop() {
+void Lds03Hardware::reader_loop() {
   std::uint8_t buffer[4096];
   while (!stop_.load()) {
     int fd = -1;
@@ -326,7 +326,7 @@ void Lds03Device::reader_loop() {
   close_fd();
 }
 
-std::optional<srf_engine::msgs::LaserScan> Lds03Device::take_scan(double stamp) {
+std::optional<srf_engine::msgs::LaserScan> Lds03Hardware::take_scan(double stamp) {
   auto bins = parser_.take_scan();
   if (!bins) {
     return std::nullopt;
@@ -349,7 +349,7 @@ std::optional<srf_engine::msgs::LaserScan> Lds03Device::take_scan(double stamp) 
   return scan;
 }
 
-double Lds03Device::scan_age() const {
+double Lds03Hardware::scan_age() const {
   std::lock_guard<std::mutex> lock(scan_time_mutex_);
   if (!has_scan_time_) {
     return std::numeric_limits<double>::infinity();
