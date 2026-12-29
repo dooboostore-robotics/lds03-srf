@@ -35,7 +35,7 @@ flowchart LR
 | 스레드 | 도는 것 | 참고 |
 |---|---|---|
 | 읽기 | `Lds03Hardware::reader_loop` | 바이트를 최대 100 ms 기다려 해석하고, 포트를 다시 연다 |
-| 센서 루프 | `context.sensors()` → `Lds03Sensor::read` | 앱의 모든 센서에 스레드 하나, `period` 마다. 시뮬레이션 시각에서는 이 스레드가 없다: 시각을 움직이는 스레드가 부른다 |
+| 센서 루프 | `context.devices()` → `Lds03Sensor::read` | 앱의 모든 센서에 스레드 하나, `period` 마다. 시뮬레이션 시각에서는 이 스레드가 없다: 시각을 움직이는 스레드가 부른다 |
 | 노드 콜백 | 노드의 strand | 진단 타이머와 파라미터 바꾸기 |
 
 ## 흐름

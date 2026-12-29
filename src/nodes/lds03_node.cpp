@@ -5,7 +5,7 @@
 #include "lds03_srf/lds03_sensor.hpp"
 #include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
-#include "srf_engine/sensor/sensor_manager.hpp"
+#include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/util/strings.hpp"
 
 namespace lds03_srf {
@@ -35,8 +35,8 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
   const std::string frame_id = declare_parameter<std::string>("frame_id", "base_scan", read_only);
   const double period = declare_parameter<double>("period", 0.1, positive, [this](const double& value) {
     if (!sensor_) return;
-    this->context().sensors().remove(this->name());  // Lds03Sensor 는 start/stop 이 없어 장치는 그대로 돈다
-    if (!this->context().sensors().add(*sensor_, this->name(), value)) {
+    this->context().devices().remove(this->name());  // Lds03Sensor 는 start/stop 이 없어 장치는 그대로 돈다
+    if (!this->context().devices().add(*sensor_, this->name(), value)) {
       logger().warn("Lds03Node: could not re-register sensor '%s'", this->name().c_str());
     }
   });
@@ -56,7 +56,7 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
   device_.start();
   sensor_ = std::make_unique<Lds03Sensor>(context, device_, resolve_name(topic), frame_id, this->name());  // 센서는 Context 로 바로 발행한다: 이름 바꾸기 (remappings) 를 여기서 푼다
   apply_body_filter();
-  if (!context.sensors().add(*sensor_, this->name(), period)) {
+  if (!context.devices().add(*sensor_, this->name(), period)) {
     logger().warn("Lds03Node: could not register sensor '%s' (name taken?)", this->name().c_str());
   }
   diagnostics_timer_ = create_timer(diagnostics_period, [this] { publish_diagnostics(); });
@@ -65,7 +65,7 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
 Lds03Node::~Lds03Node() {
   shutdown();  // 구독 · 타이머 콜백이 아래에서 지우는 멤버를 더 만지지 못하게 (Node::~Node 는 멤버가 사라진 뒤에야 끊는다)
   diagnostics_timer_.cancel();
-  context().sensors().remove(name());
+  context().devices().remove(name());
   device_.stop();
 }
 

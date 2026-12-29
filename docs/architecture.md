@@ -35,7 +35,7 @@ flowchart LR
 | Thread | Runs | Notes |
 |---|---|---|
 | reader | `Lds03Hardware::reader_loop` | Waits at most 100 ms for bytes, parses, opens the port again |
-| sensor loop | `context.sensors()` → `Lds03Sensor::read` | One thread for all sensors of the app, every `period`. With simulated time there is no such thread: the thread that moves the time calls it |
+| sensor loop | `context.devices()` → `Lds03Sensor::read` | One thread for all sensors of the app, every `period`. With simulated time there is no such thread: the thread that moves the time calls it |
 | node callbacks | the strand of the node | The diagnostics timer and parameter changes |
 
 ## Flow

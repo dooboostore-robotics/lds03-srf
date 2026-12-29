@@ -1,4 +1,4 @@
-// Lds03Node: creating it starts the device and registers the scan sensor with context.sensors();
+// Lds03Node: creating it starts the device and registers the scan sensor with context.devices();
 // destroying it unregisters and stops the device.
 #include <atomic>
 #include <cmath>
@@ -8,7 +8,7 @@
 
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "lds03_srf/lds_base_hardware.hpp"
-#include "srf_engine/sensor/sensor_manager.hpp"
+#include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/time/time.hpp"
 #include "test_framework.hpp"
 
@@ -54,14 +54,14 @@ SRF_TEST(lds03_node_registers_publishes_and_unregisters) {
   {
     lds03_srf::Lds03Node node(context, lidar);
     CHECK(lidar.started);
-    CHECK(context.sensors().start());
+    CHECK(context.devices().start());
     for (int i = 0; i < 30; ++i) {
       time->advance(0.01);  // 0.3 s at 10 Hz
     }
     CHECK(received >= 2);
   }
   CHECK(!lidar.started);
-  CHECK(!context.sensors().remove("lds03"));  // the node already removed itself
+  CHECK(!context.devices().remove("lds03"));  // the node already removed itself
   context.shutdown();
 }
 
@@ -78,7 +78,7 @@ SRF_TEST(lds03_node_body_filter_from_parameters) {
                             {{"body_filter", true},
                              {"body_box", std::vector<double>{-0.2, 0.1, -0.1, 0.1}},
                              {"mount_x", 0.0}});
-  CHECK(context.sensors().start());
+  CHECK(context.devices().start());
   for (int i = 0; i < 12; ++i) time->advance(0.01);
   CHECK(last.size() == 360);
   CHECK(std::isinf(last[0]));       // the body hit is dropped
@@ -87,7 +87,7 @@ SRF_TEST(lds03_node_body_filter_from_parameters) {
   context.parameters().set("lds03", "body_filter", srf_engine::ParamValue{false});
   for (int i = 0; i < 12; ++i) time->advance(0.01);
   CHECK_NEAR(0.05, last[0], 1e-6);
-  context.sensors().stop();
+  context.devices().stop();
   context.shutdown();
 }
 
@@ -103,7 +103,7 @@ SRF_TEST(lds03_node_periods_live_wiring_read_only) {  // ROS 2: period / diagnos
       "scan", [&](const srf_engine::msgs::LaserScan&) { ++received; });
   lds03_srf::Lds03Node node(context, lidar);
   srf_engine::Node client(context, "lds03_param_client");
-  CHECK(context.sensors().start());
+  CHECK(context.devices().start());
   rcl::SetParametersRequest request;
   rcl::Parameter p;
   p.name = "period";
@@ -135,7 +135,7 @@ SRF_TEST(lds03_node_periods_live_wiring_read_only) {  // ROS 2: period / diagnos
     if (std::abs(timer.period - 0.25) < 1e-9) found = true;
   CHECK(found);
   CHECK(lidar.started);  // the period change left the device running
-  context.sensors().stop();
+  context.devices().stop();
   context.shutdown();
 }
 
@@ -150,10 +150,10 @@ SRF_TEST(lds03_node_scan_topic_can_be_remapped) {
   auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
       "scan_front", [&](const srf_engine::msgs::LaserScan&) { ++received; });
   lds03_srf::Lds03Node node(context, lidar);
-  CHECK(context.sensors().start());
+  CHECK(context.devices().start());
   for (int i = 0; i < 30; ++i) time->advance(0.01);
   CHECK(received >= 2);
-  context.sensors().stop();
+  context.devices().stop();
   context.shutdown();
 }
 
@@ -167,7 +167,7 @@ SRF_TEST(lds03_node_scan_can_be_switched_off) {
   std::atomic<int> received{0};
   auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>("scan", [&](const srf_engine::msgs::LaserScan&) { ++received; });
   lds03_srf::Lds03Node node(context, lidar);
-  CHECK(context.sensors().start());
+  CHECK(context.devices().start());
   const auto run = [&] { for (int i = 0; i < 30; ++i) time->advance(0.01); return received.exchange(0); };
   CHECK(run() >= 2);
   CHECK(context.parameters().declared("lds03").count("enable_scan") == 1);
@@ -176,6 +176,6 @@ SRF_TEST(lds03_node_scan_can_be_switched_off) {
   CHECK(lidar.started);
   node.set_parameter("enable_scan", true);
   CHECK(run() >= 2);
-  context.sensors().stop();
+  context.devices().stop();
   context.shutdown();
 }

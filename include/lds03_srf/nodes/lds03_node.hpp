@@ -13,7 +13,7 @@ namespace lds03_srf {
 class LdsBaseHardware;
 class Lds03Sensor;
 
-// The one thing to create: starts the lidar, publishes its scans and registers itself with context.sensors().
+// The one thing to create: starts the lidar, publishes its scans and registers itself with context.devices().
 // Hand it the real Lds03Hardware (owned) or any LdsBaseHardware, e.g. a simulator stand-in (borrowed).
 //
 // Parameters (defaults; topic and frame_id are read-only, the rest can be changed at run time through the node's

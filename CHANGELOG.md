@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The sensor is a `srf_engine::device::Sensor` and registers with `context.devices()` (was `context.sensors()`).
 - **Breaking**: one pattern for the names of all drivers: `LdsDevice` → `LdsBaseHardware`, `Lds03Device` → `Lds03Hardware`, `SimulatedLds` → `SimulatedLdsHardware`, and their files likewise (`..._hardware`, `..._sensor`); the folder `sim/` is `simulator/` (`lds03_srf/simulator/`, target `lds03_srf::simulator`, namespace `simulator`).
 - The web plugin is written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/lds03_srf.js`, served as `/lds03_srf.js` (was `/plugins/lds03.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.
 - The texts of the viewer plugins are in `artifacts/lang/`, one file per language, and shown in the language of the viewer (see "Texts in other languages" of srf-engine).

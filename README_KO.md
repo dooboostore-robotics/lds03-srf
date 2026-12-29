@@ -41,11 +41,11 @@ ROS 2 스타일의 C++ 로보틱스 프레임워크 [srf](https://github.com/doo
 
 | 계층 | 클래스 | 하는 일 |
 |---|---|---|
-| **노드** | `lds03_srf::Lds03Node` | **직접 만드는 건 이것 하나뿐이다.** 라이다를 시작하고, 아래의 센서를 만들어 `context.sensors()` 에 등록하며, 소멸될 때 등록을 해제한다. srf 파라미터로 설정한다. |
+| **노드** | `lds03_srf::Lds03Node` | **직접 만드는 건 이것 하나뿐이다.** 라이다를 시작하고, 아래의 센서를 만들어 `context.devices()` 에 등록하며, 소멸될 때 등록을 해제한다. srf 파라미터로 설정한다. |
 | 장치 | `lds03_srf::Lds03Hardware` | USB2LDS 시리얼 포트를 열고 (230400 baud, 10 Hz), 모터를 돌리고, 읽기 스레드에서 패킷을 파싱하며, 케이블이 빠지면 다시 연결한다. |
 | 장치 인터페이스 | `lds03_srf::LdsBaseHardware` | 센서 노드가 대화하는 상대다. 이걸 구현하면 시뮬레이터 대역을 끼울 수 있다. |
 | 패킷 파서 | `lds03_srf::LdsParser` | 순수 파서 (시리얼 없음): 바이트를 넣으면 360 빔 한 바퀴가 나온다. 단위 테스트가 있다. |
-| 센서 노드 | `lds03_srf::Lds03Sensor` | `srf_engine::msgs::LaserScan` 을 내는 `srf_engine::sensor::Sensor`. |
+| 센서 노드 | `lds03_srf::Lds03Sensor` | `srf_engine::msgs::LaserScan` 을 내는 `srf_engine::device::Sensor`. |
 
 ## 흐름
 
@@ -177,11 +177,11 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```cpp
 #include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
-#include "srf_engine/sensor/sensor_manager.hpp"  // context.sensors()
+#include "srf_engine/device/device_manager.hpp"  // context.devices()
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""));  // "" = /dev/tb3_lidar, 없으면 /dev/ttyUSB0
 // ...다른 node 들을 만든 뒤, 하드웨어 루프를 한 번 시작:
-context.sensors().start();
+context.devices().start();
 ```
 
 | 노드 파라미터 | 기본값 | 의미 |

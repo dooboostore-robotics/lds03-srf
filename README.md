@@ -41,11 +41,11 @@ It ships both layers you need on a robot:
 
 | Layer | Class | What it does |
 |---|---|---|
-| **Node** | `lds03_srf::Lds03Node` | **The one thing to create.** Starts the lidar, creates the sensor below and registers it with `context.sensors()`; unregisters on destruction. Configured through srf parameters. |
+| **Node** | `lds03_srf::Lds03Node` | **The one thing to create.** Starts the lidar, creates the sensor below and registers it with `context.devices()`; unregisters on destruction. Configured through srf parameters. |
 | Device | `lds03_srf::Lds03Hardware` | Opens the USB2LDS serial port (230400 baud, 10 Hz), starts the motor, parses packets on a reader thread, reconnects on unplug. |
 | Device interface | `lds03_srf::LdsBaseHardware` | What the sensor node talks to. Implement it to plug in a simulator stand-in. |
 | Packet parser | `lds03_srf::LdsParser` | Pure parser (no serial): bytes in, one 360-beam ring out. Unit-tested. |
-| Sensor node | `lds03_srf::Lds03Sensor` | An `srf_engine::sensor::Sensor` that publishes `srf_engine::msgs::LaserScan`. |
+| Sensor node | `lds03_srf::Lds03Sensor` | An `srf_engine::device::Sensor` that publishes `srf_engine::msgs::LaserScan`. |
 
 ## Flow
 
@@ -177,11 +177,11 @@ Add the library to your build as in [Getting started › 7](#7-use-it-in-your-pr
 ```cpp
 #include "lds03_srf/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
-#include "srf_engine/sensor/sensor_manager.hpp"  // context.sensors()
+#include "srf_engine/device/device_manager.hpp"  // context.devices()
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""));  // "" = /dev/tb3_lidar, else /dev/ttyUSB0
 // ...create your other nodes, then run the hardware loops once:
-context.sensors().start();
+context.devices().start();
 ```
 
 | Node parameter | Default | Meaning |

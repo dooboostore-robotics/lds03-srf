@@ -5,7 +5,7 @@
 #include <string>
 
 #include "srf_engine/context.hpp"
-#include "srf_engine/sensor/sensor.hpp"
+#include "srf_engine/device/sensor.hpp"
 
 namespace lds03_srf {
 
@@ -20,7 +20,7 @@ struct BodyFilter {
 };
 
 // Sensor logic layer for LDS-03. Takes scans from the physical device and publishes them as a topic.
-class Lds03Sensor final : public srf_engine::sensor::Sensor {
+class Lds03Sensor final : public srf_engine::device::Sensor {
  public:
   // node: the node that owns the topic's on/off switch (Node::switch_topic)
   Lds03Sensor(srf_engine::Context& context, LdsBaseHardware& device, std::string topic = "scan",

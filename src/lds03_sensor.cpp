@@ -11,7 +11,7 @@ namespace lds03_srf {
 
 Lds03Sensor::Lds03Sensor(srf_engine::Context& context, LdsBaseHardware& device, std::string topic,
                          std::string frame_id, std::string node)
-    : srf_engine::sensor::Sensor(context), device_(device), topic_(std::move(topic)),
+    : srf_engine::device::Sensor(context), device_(device), topic_(std::move(topic)),
       frame_id_(std::move(frame_id)), node_(std::move(node)) {}
 
 bool Lds03Sensor::is_connected() const { return device_.is_connected(); }
