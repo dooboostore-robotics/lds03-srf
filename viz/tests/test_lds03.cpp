@@ -20,7 +20,7 @@ SRF_TEST(lds03_screen_shows_device_values) {
   app.install(std::make_unique<lds03_srf::viz::Lds03TuiPlugin>());
   srf_viz::tui::TuiDriver drive(app, 120, 30);
 
-  drive.press("i");  // 탭 글자 = 바로 그 탭
+  drive.open_tab("i");
   CHECK(drive.shows("Main › LDS-03 (lidar)"));
   CHECK(drive.shows("LDS-03: no data"));
 
