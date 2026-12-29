@@ -9,7 +9,7 @@
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/device/device_manager.hpp"
-#include "srf_engine/time/time.hpp"
+#include "srf_engine/time/simulated_time_source.hpp"
 #include "test_framework.hpp"
 
 namespace {
