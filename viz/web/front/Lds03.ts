@@ -1,4 +1,4 @@
-// <srf-lds03>: what the lidar says about itself and its latest scan seen from above, as index.ts hands them over
+// <lds03-srf-panel>: what the lidar says about itself and its latest scan seen from above, as Lds03Plugin hands them over
 import { elementDefine, onConnectedAfter, onConnectedBody, query } from '@dooboostore/simple-web-component';
 import { t } from 'srf-viz/i18n';
 import { setLevel } from 'srf-viz/util';
@@ -47,13 +47,14 @@ function drawScan(canvas: HTMLCanvasElement, scan: Scan | null) {
 }
 
 export default (w: Window) => {
-  const tagName = 'srf-lds03';
+  const tagName = 'lds03-srf-panel';
   if (w.customElements.get(tagName)) return tagName;
 
   @elementDefine(tagName, { window: w })
   class Lds03Impl extends w.HTMLElement implements Lds03 {
     about = '';
     private status: Status | null = null;
+    private scan: Scan | null = null;
     @query('canvas') private canvas!: HTMLCanvasElement | null;
 
     @onConnectedBody
@@ -61,9 +62,9 @@ export default (w: Window) => {
       const row = (name: string, label: SrfViz.Said) => `<div class="field"><label>${label}</label><div class="value" data-value="${name}"></div></div>`;
       return `
         <style>
-          srf-lds03 { display: contents; }
-          srf-lds03 :is([data-value=scans], [data-value=bad], [data-value=age]) { font-weight: 600; }
-          srf-lds03 canvas { width: 100%; max-width: 220px; aspect-ratio: 1; justify-self: center; background: #11161d; border-radius: 4px; }
+          lds03-srf-panel { display: contents; }
+          lds03-srf-panel :is([data-value=scans], [data-value=bad], [data-value=age]) { font-weight: 600; }
+          lds03-srf-panel canvas { width: 100%; max-width: 220px; aspect-ratio: 1; justify-self: center; background: #11161d; border-radius: 4px; }
         </style>
         ${row('status', t('lds03-srf.lds03.status'))}
         ${row('scans', t('lds03-srf.common.scans'))}
@@ -98,7 +99,13 @@ export default (w: Window) => {
       write('port', t('lds03-srf.common.connected', get('port'), get('connected')));
     }
 
-    plot(scan: Scan | null) { if (this.canvas) drawScan(this.canvas, scan); }
+    plot(scan: Scan | null) {
+      this.scan = scan;
+      this.drawPlot();
+    }
+
+    @onConnectedAfter
+    drawPlot() { if (this.canvas) drawScan(this.canvas, this.scan); }
   }
 
   return tagName;
