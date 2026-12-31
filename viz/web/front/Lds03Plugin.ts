@@ -3,8 +3,8 @@ import defineLds03, { type Lds03, type Scan } from './Lds03.ts';
 import { ScanDrawing } from './ScanDrawing.ts';
 
 export type Lds03Host = {
-  onTopic(name: 'scan', callback: (scan: Scan) => void): () => void;
-  onTopic(name: 'diagnostics', callback: (message: SrfViz.Messages[10]) => void): () => void;
+  subscribe(name: 'scan', callback: (scan: Scan) => void): () => void;
+  subscribe(name: 'diagnostics', callback: (message: SrfViz.Messages[10]) => void): () => void;
   latest(name: 'scan'): Scan | undefined;
 } & SrfViz.Host;
 
@@ -36,7 +36,7 @@ export class Lds03Plugin implements SrfViz.PluginDefinition {
   constructor(private readonly host: Lds03Host, private readonly name: string) {
     this.overlays = new ScanDrawing(host).overlays;
     this.status = new DeviceStatus(host, name, () => this.show());
-    host.onTopic('scan', (scan) => this.panel?.plot(scan));
+    host.subscribe('scan', (scan) => this.panel?.plot(scan));
     host.references.subscribe(() => { this.show(); this.panel?.plot(null); });  // the picture of the other robot goes
   }
 
