@@ -22,13 +22,14 @@ SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
 ```text
-running 8 tests
+running 10 tests
 [ OK ] lds03_node_registers_publishes_and_unregisters
-[ OK ] lds03_node_body_filter_from_parameters
+[ OK ] lds03_node_scan_filter_boxes
+[ OK ] lds03_node_scan_filter_tf
 [ OK ] lds03_node_periods_live_wiring_read_only
 [ OK ] lds03_node_scan_topic_can_be_remapped
 [ OK ] lds03_node_scan_can_be_switched_off
-all tests passed (6 ran)
+all tests passed (7 ran)
 ```
 
 먼저 깔 것은 [시작하기](#시작하기)에 있다. 진짜 라이다가 있으면 [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)로 간다.
@@ -53,7 +54,7 @@ ROS 2 스타일의 C++ 로보틱스 프레임워크 [srf](https://github.com/doo
 flowchart LR
     C["LDS-03<br/>USB 시리얼"] --> D["Lds03Hardware<br/>한 바퀴 360 빔"]
     S["시뮬레이터"] -.-> N
-    D --> N["Lds03Node<br/>몸체 거르기"]
+    D --> N["Lds03Node<br/>몸 빼기"]
     N -->|scan| M["SLAM<br/>충돌 감시"]
     N -->|scan| V["뷰어"]
     N -->|diagnostics| V
@@ -105,7 +106,7 @@ git clone https://github.com/dooboostore-robotics/lds03-srf.git && cd lds03-srf
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 ```
 
-이 드라이버는 [srf-engine](https://github.com/dooboostore-robotics/srf-engine) 이 필요하다. 이 저장소 옆에 체크아웃이 있으면 (`../srf-engine`, 또는 `-DSRF_ENGINE_DIR=/path`) 그걸 쓰고, 없으면 첫 configure 때 GitHub 에서 받아오므로 (`-DSRF_ENGINE_GIT_TAG=main`) 네트워크 연결이 필요하다. 빌드를 빠르게 하려면 `-G Ninja` 를 붙인다 (`brew install ninja` / `sudo apt install ninja-build`).
+이 드라이버는 [srf-engine](https://github.com/dooboostore-robotics/srf-engine) 과 [srf-tf](https://github.com/dooboostore-robotics/srf-tf) 가 필요하다. 이 저장소 옆에 체크아웃이 있으면 (`../srf-engine` · `../srf-tf`, 또는 `-DSRF_ENGINE_DIR=/path` · `-DSRF_TF_DIR=/path`) 그걸 쓰고, 없으면 첫 configure 때 GitHub 에서 받아오므로 (`-DSRF_ENGINE_GIT_TAG=main`) 네트워크 연결이 필요하다. 빌드를 빠르게 하려면 `-G Ninja` 를 붙인다 (`brew install ninja` / `sudo apt install ninja-build`).
 
 ### 4. 빌드
 
@@ -127,7 +128,7 @@ ctest --test-dir build --output-on-failure
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 여섯 줄과 `all tests passed (6 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Hardware` 로 노드를 만든다.
+`Lds03Node` 를 메모리 안의 가짜 라이다 ([tests/test_lds03_node.cpp](tests/test_lds03_node.cpp) 의 `FakeLds`)에 연결해 돌린다 — 시뮬레이터가 끼워지는 방식과 같다. 그리고 장치를 시작하는지, 360 레이 `scan` 메시지를 내는지, 로봇 몸체를 걸러내는지, 도는 동안 주기가 바뀌고 scan 이 꺼지는지, 소멸될 때 등록을 해제하는지 확인한다. `[ OK ] lds03_node_…` 일곱 줄과 `all tests passed (7 ran)` 이 나와야 한다. 실제 로봇에서는 LDS-03 을 꽂고, [udev 규칙](#고정-장치-이름-udev)을 설정한 뒤, [srf 프로젝트에서 사용하기](#srf-프로젝트에서-사용하기)에 나온 대로 `Lds03Hardware` 로 노드를 만든다.
 
 ### 7. 내 프로젝트에서 사용하기
 
@@ -150,11 +151,13 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 
 ```bash
 git submodule add https://github.com/dooboostore-robotics/srf-engine.git libs/srf-engine
+git submodule add https://github.com/dooboostore-robotics/srf-tf.git libs/srf-tf
 git submodule add https://github.com/dooboostore-robotics/lds03-srf.git libs/lds03-srf
 ```
 
 ```cmake
 add_subdirectory(libs/srf-engine)
+add_subdirectory(libs/srf-tf)
 add_subdirectory(libs/lds03-srf)
 target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```
@@ -187,12 +190,14 @@ context.devices().start();
 | 노드 파라미터 | 기본값 | 의미 |
 |---|---|---|
 | `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | scan 토픽, 그 프레임 (둘 다 읽기 전용), 새 한 바퀴를 가져오는 간격 |
-| `body_filter` | `false` | 로봇 자기 몸체에 맞은 측정값을 버림. 실행 중 변경 가능 |
-| `body_box` | `[]` | `base_link` 기준 몸체 박스: `[x_min, x_max, y_min, y_max]` m. 실행 중 변경 가능 |
-| `mount_x` | `0.0` | body filter 용, `base_link` 에서 라이다까지의 x 오프셋 [m]. 실행 중 변경 가능 |
+| `scan_filter.tf` | `false` | 로봇 자기 몸에 맞은 빔을 뺀다: URDF (`robot_description`) 의 충돌 모양을 TF 가 말하는 자리에 놓고, 그 둘레 5 cm 까지. 움직이는 몸 (다리, 팔) 에 쓴다. 몸이 어디 있는지 알기 전에는 `scan` 을 내지 않는다 (`diagnostics` 가 까닭을 말한다). 실행 중 변경 가능 |
+| `scan_filter.boxes` | `[]` | `base_link` 의 이 영역들에 든 빔을 뺀다. 하나에 수 네 개 `x_min, x_max, y_min, y_max` (m), 여러 개를 이어 적는다. `tf` 와 같이 써도 된다. 실행 중 변경 가능 |
+| `mount_x` | `0.0` | `boxes` 용, `base_link` 에서 라이다까지의 x 오프셋 [m]. 실행 중 변경 가능 |
 | `diagnostics_period` / `data_timeout` | `1.0` / `2.0` s | 상태 보고 간격. 이보다 오래된 scan 은 "stale" |
 | `diagnostics_name` / `hardware_id` | `LDS-03` / `""` (= 포트) | `diagnostics` 상태에 쓰이는 이름과 id |
 | `enable_scan` | `true` | scan 을 낸다. 실행 중에 바꿀 수 있다. 끄면 충돌 감시가 로봇을 세운다 |
+
+필터가 있으면 뺀 빔은 `scan` 에서 `NaN` ("재지 못했다", [REP 117](https://ros.org/reps/rep-0117.html)) 이다. 무한대 ("그쪽에는 아무것도 없다") 와 달리, 그 뒤에 무엇이 있는지 모른다는 뜻이다. 잰 그대로의 스캔은 `<topic>_raw` 로 나가고, 웹 뷰어는 뺀 점을 노란색으로 그린다.
 
 실행 중 변경은 노드의 표준 파라미터 서비스(`<name>/set_parameters`, 예를 들어 웹 뷰어의 파라미터 패널)로 한다. TurtleBot3 Waffle Pi 예시:
 
@@ -201,7 +206,7 @@ context.devices().start();
 #include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
-                           {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
+                           {{"scan_filter.boxes", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
 ```
 
 노드는 자기 상태를 1초마다 `diagnostics` 로 낸다: connected, port, scans, bad_packets, scan_age.

@@ -22,13 +22,14 @@ SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
 ```text
-running 8 tests
+running 10 tests
 [ OK ] lds03_node_registers_publishes_and_unregisters
-[ OK ] lds03_node_body_filter_from_parameters
+[ OK ] lds03_node_scan_filter_boxes
+[ OK ] lds03_node_scan_filter_tf
 [ OK ] lds03_node_periods_live_wiring_read_only
 [ OK ] lds03_node_scan_topic_can_be_remapped
 [ OK ] lds03_node_scan_can_be_switched_off
-all tests passed (6 ran)
+all tests passed (7 ran)
 ```
 
 [Getting started](#getting-started) lists what to install first. With a real lidar, continue at [Use it in your srf project](#use-it-in-your-srf-project).
@@ -53,7 +54,7 @@ It ships both layers you need on a robot:
 flowchart LR
     C["LDS-03<br/>USB serial"] --> D["Lds03Hardware<br/>one ring, 360 beams"]
     S["simulator"] -.-> N
-    D --> N["Lds03Node<br/>body filter"]
+    D --> N["Lds03Node<br/>scan filter"]
     N -->|scan| M["SLAM<br/>collision monitor"]
     N -->|scan| V["viewer"]
     N -->|diagnostics| V
@@ -105,7 +106,7 @@ git clone https://github.com/dooboostore-robotics/lds03-srf.git && cd lds03-srf
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 ```
 
-The driver needs [srf-engine](https://github.com/dooboostore-robotics/srf-engine). If a checkout sits next to this repo (`../srf-engine`, or `-DSRF_ENGINE_DIR=/path`) it is used; otherwise the first configure downloads it from GitHub (`-DSRF_ENGINE_GIT_TAG=main`), so it needs network access. For faster builds add `-G Ninja` (`brew install ninja` / `sudo apt install ninja-build`).
+The driver needs [srf-engine](https://github.com/dooboostore-robotics/srf-engine) and [srf-tf](https://github.com/dooboostore-robotics/srf-tf). If a checkout sits next to this repo (`../srf-engine` · `../srf-tf`, or `-DSRF_ENGINE_DIR=/path` · `-DSRF_TF_DIR=/path`) it is used; otherwise the first configure downloads it from GitHub (`-DSRF_ENGINE_GIT_TAG=main`), so it needs network access. For faster builds add `-G Ninja` (`brew install ninja` / `sudo apt install ninja-build`).
 
 ### 4. Build
 
@@ -127,7 +128,7 @@ You should see `100% tests passed, 0 tests failed out of 1` (`lds03_srf_tests`: 
 SRF_TEST_FILTER=lds03_node ./build/lds03_srf_tests
 ```
 
-This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see six `[ OK ] lds03_node_…` lines and `all tests passed (6 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Hardware` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
+This runs `Lds03Node` against an in-memory stand-in lidar (`FakeLds` in [tests/test_lds03_node.cpp](tests/test_lds03_node.cpp)) — the same way a simulator plugs in — and checks that it starts the device, publishes 360-ray `scan` messages, filters the robot body, changes its rates and switches the scan off while it runs, and unregisters on destruction. You should see seven `[ OK ] lds03_node_…` lines and `all tests passed (7 ran)`. On the real robot, plug the LDS-03 in, set up the [udev rule](#stable-device-name-udev) and create the node with `Lds03Hardware` as shown in [Use it in your srf project](#use-it-in-your-srf-project).
 
 ### 7. Use it in your project
 
@@ -150,11 +151,13 @@ Or as git submodules under `libs/` (what [srf-examples](https://github.com/doobo
 
 ```bash
 git submodule add https://github.com/dooboostore-robotics/srf-engine.git libs/srf-engine
+git submodule add https://github.com/dooboostore-robotics/srf-tf.git libs/srf-tf
 git submodule add https://github.com/dooboostore-robotics/lds03-srf.git libs/lds03-srf
 ```
 
 ```cmake
 add_subdirectory(libs/srf-engine)
+add_subdirectory(libs/srf-tf)
 add_subdirectory(libs/lds03-srf)
 target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 ```
@@ -187,12 +190,14 @@ context.devices().start();
 | Node parameter | Default | Meaning |
 |---|---|---|
 | `topic` / `frame_id` / `period` | `scan` / `base_scan` / `0.1` s | Scan topic, its frame (both read-only), how often a new ring is picked up |
-| `body_filter` | `false` | Drop returns that land on the robot's own body. Changeable at run time |
-| `body_box` | `[]` | That body as a box in `base_link`: `[x_min, x_max, y_min, y_max]` m. Changeable at run time |
-| `mount_x` | `0.0` | Lidar x offset from `base_link` [m], for the body filter. Changeable at run time |
+| `scan_filter.tf` | `false` | Leave out the beams that end on the robot itself: the collision shapes of the URDF (`robot_description`) where TF says they are, and 5 cm around them. For a body that moves (legs, arms). No `scan` goes out before it is known where the body is (`diagnostics` says what it waits for). Changeable at run time |
+| `scan_filter.boxes` | `[]` | Leave out what is in these areas of `base_link`: four numbers each, `x_min, x_max, y_min, y_max` (m), one area after the other. Works together with `tf`. Changeable at run time |
+| `mount_x` | `0.0` | Lidar x offset from `base_link` [m], for the boxes. Changeable at run time |
 | `diagnostics_period` / `data_timeout` | `1.0` / `2.0` s | Health report interval; a scan older than this is "stale" |
 | `diagnostics_name` / `hardware_id` | `LDS-03` / `""` (= port) | Name and id in the `diagnostics` status |
 | `enable_scan` | `true` | Publish the scan. Changeable at run time; without it collision monitoring stops the robot |
+
+With a filter the beams that are left out are `NaN` in `scan` ("no measurement", [REP 117](https://ros.org/reps/rep-0117.html)): what is behind them is not known, unlike infinity, which says that nothing is there. The scan as it was measured goes out as `<topic>_raw`, and the web viewer draws the points that were left out in yellow.
 
 Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
 
@@ -201,7 +206,7 @@ Run-time changes go through the node's standard parameter services (`<name>/set_
 #include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
-                           {{"body_filter", true}, {"body_box", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
+                           {{"scan_filter.boxes", std::vector<double>{-0.21, 0.075, -0.17, 0.17}}, {"mount_x", 0.060}});
 ```
 
 The node publishes its health on `diagnostics` once a second: connected, port, scans, bad_packets, scan_age.

@@ -18,13 +18,14 @@ flowchart LR
     end
     SIM["SimulatedLdsHardware"] -.-> SEN
     SEN --> OUT["scan"]
+    SEN -.->|필터가 있으면| RAW["scan_raw"]
     TIM --> DIA["diagnostics"]
 ```
 
 | 부분 | 코드 | 하는 일 |
 |---|---|---|
 | 노드 | `Lds03Node` | 파라미터, 장치 시작, 센서 등록, `diagnostics` |
-| 센서 | `Lds03Sensor` | 다 된 바퀴를 가져와 `body_box` 안의 반사를 빼고 낸다 |
+| 센서 | `Lds03Sensor` | 다 된 바퀴를 가져와 로봇 자신을 빼고 (`ScanFilter`: TF 와 상자) 낸다 |
 | 인터페이스 | `LdsBaseHardware` | 센서가 말을 거는 상대 |
 | 장치 | `Lds03Hardware` | 시리얼 포트, 모터 시작과 멈춤, 다시 잇기 |
 | 파서 | `LdsParser` | 바이트 → 패킷 → 한 바퀴. 시리얼 포트가 없어 따로 시험한다 |

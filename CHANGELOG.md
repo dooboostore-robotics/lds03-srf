@@ -10,9 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - Every topic can be switched off and on while the node runs (`enable_scan`, `enable_diagnostics`, `enable_rosout`, …; see srf-engine).
+- `scan_filter.tf`: the robot's own body is left out of the scan where its URDF and TF say it is, for a body that moves (legs, arms). Needs srf-tf.
+- `<topic>_raw`: the scan as it was measured, when there is a filter. The web viewer draws what was left out in yellow, on the maps and in its panel, and counts it.
 
 ### Changed
 
+- **Breaking**: `body_filter` and `body_box` are `scan_filter.boxes` now: any number of areas, none is off.
+- **Breaking**: a beam that the filter leaves out is `NaN` ("no measurement", REP 117) and no longer infinity: a costmap took it for free space and forgot what stands behind.
 - Qt: the switch Scan above the 2D and 3D views comes from this plugin, as in the web.
 - `Lds03Node` is a `LifecycleNode` (srf-engine): active with the first scan, inactive while there is no connection, and it can be switched off with `lds03/change_state`. It starts by itself as before.
 - The sensor is a `srf_engine::device::Sensor` and registers with `context.devices()` (was `context.sensors()`).

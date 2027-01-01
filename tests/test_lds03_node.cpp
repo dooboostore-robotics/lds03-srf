@@ -1,5 +1,6 @@
 // Lds03Node: creating it starts the device and registers the scan sensor with context.devices();
 // destroying it unregisters and stops the device.
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <memory>
@@ -65,28 +66,75 @@ SRF_TEST(lds03_node_registers_publishes_and_unregisters) {
   context.shutdown();
 }
 
-SRF_TEST(lds03_node_body_filter_from_parameters) {
+SRF_TEST(lds03_node_scan_filter_boxes) {
   auto time = std::make_shared<srf_engine::SimulatedTimeSource>();
   srf_engine::Context::Options options;
   options.time_source = time;
   srf_engine::Context context(options);
   FakeLds lidar;
-  std::vector<float> last;
+  std::vector<float> last, raw;
   auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
       "scan", [&](const srf_engine::msgs::LaserScan& scan) { last = scan.ranges; });
+  auto raw_subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
+      "scan_raw", [&](const srf_engine::msgs::LaserScan& scan) { raw = scan.ranges; });
   lds03_srf::Lds03Node node(context, lidar, "lds03",
-                            {{"body_filter", true},
-                             {"body_box", std::vector<double>{-0.2, 0.1, -0.1, 0.1}},
-                             {"mount_x", 0.0}});
+                            {{"scan_filter.boxes", std::vector<double>{-0.2, 0.1, -0.1, 0.1, -1.1, -0.9, -0.1, 0.1}}, {"mount_x", 0.0}});
   CHECK(context.devices().start());
   for (int i = 0; i < 12; ++i) time->advance(0.01);
-  CHECK(last.size() == 360);
-  CHECK(std::isinf(last[0]));       // the body hit is dropped
-  CHECK_NEAR(1.0, last[90], 1e-6);  // 1 m to the side stays
-  // turned off at run time through the parameter
-  context.parameters().set("lds03", "body_filter", srf_engine::ParamValue{false});
+  CHECK(last.size() == 360 && raw.size() == 360);
+  CHECK(std::isnan(last[0]) && std::isnan(last[180]));  // in the first and in the second box: not measured
+  CHECK_NEAR(1.0, last[90], 1e-6);                      // 1 m to the side stays
+  CHECK_NEAR(0.05, raw[0], 1e-6);                       // as it was measured
+  // without boxes at run time: everything, and nothing more on scan_raw
+  context.parameters().set("lds03", "scan_filter.boxes", srf_engine::ParamValue{std::vector<double>{}});
+  raw.clear();
   for (int i = 0; i < 12; ++i) time->advance(0.01);
   CHECK_NEAR(0.05, last[0], 1e-6);
+  CHECK(raw.empty());
+  CHECK_THROWS_AS(node.set_parameter("scan_filter.boxes", std::vector<double>{0.0, 1.0, 0.0}), srf_engine::ParameterRejectedError);
+  context.devices().stop();
+  context.shutdown();
+}
+
+// scan_filter.tf: a leg (a box of 10 cm) is left out where TF says it is, also where it was while the lidar turned; the rest of the room is not
+SRF_TEST(lds03_node_scan_filter_tf) {
+  auto time = std::make_shared<srf_engine::SimulatedTimeSource>();
+  srf_engine::Context::Options options;
+  options.time_source = time;
+  srf_engine::Context context(options);
+  FakeLds lidar;  // 1 m all around
+  std::vector<float> last;
+  std::string said;
+  auto subscription = context.topics().subscribe<srf_engine::msgs::LaserScan>(
+      "scan", [&](const srf_engine::msgs::LaserScan& scan) { last = scan.ranges; });
+  auto diagnostics = context.topics().subscribe<srf_engine::msgs::DiagnosticArray>(
+      "diagnostics", [&](const srf_engine::msgs::DiagnosticArray& array) { for (const auto& status : array.status) if (status.name == "LDS-03") said = status.message; });
+  lds03_srf::Lds03Node node(context, lidar, "lds03", {{"scan_filter.tf", true}});
+  srf_engine::Node robot(context, "robot");
+  CHECK(context.devices().start());
+  const auto pass = [&](double seconds) { for (int i = 0; i < static_cast<int>(seconds * 100.0 + 0.5); ++i) time->advance(0.01); };
+  pass(1.2);
+  CHECK(last.empty());  // a leg in the first scan would stay in the map
+  CHECK_EQ(std::string("waiting for robot_description"), said);
+  robot.publish("robot_description", srf_engine::msgs::String{R"(<robot name="r"><link name="base_scan"/><link name="leg"><collision><geometry><box size="0.1 0.1 0.1"/></geometry></collision></link>
+    <joint name="hip" type="floating"><parent link="base_scan"/><child link="leg"/></joint></robot>)"}, srf_engine::QOS_LATCHED);
+  pass(1.2);
+  CHECK(last.empty());
+  CHECK_EQ(std::string("waiting for the TF of leg"), said);
+  const auto leg_at = [&](double angle) {
+    srf_engine::msgs::TransformStamped leg;
+    leg.header = {context.now(), "base_scan"}, leg.child_frame_id = "leg";
+    leg.transform.translation = {std::cos(angle), std::sin(angle), 0.0}, leg.transform.rotation.w = 1.0;
+    robot.publish("tf", srf_engine::msgs::TFMessage{{leg}}, srf_engine::QOS_SENSOR_DATA);
+  };
+  constexpr double kDegree = 3.14159265358979323846 / 180.0;
+  for (int i = 0; i < 30; ++i) leg_at(90.0 * kDegree), pass(0.01);
+  CHECK(last.size() == 360);
+  CHECK(std::isnan(last[90]));
+  CHECK(!std::isnan(last[80]) && !std::isnan(last[100]) && !std::isnan(last[270]));  // a box around the legs would leave out all of these
+  for (int i = 0; i < 30; ++i) leg_at((90.0 + i) * kDegree), pass(0.01);  // it goes 10 degrees while the lidar turns once
+  const auto left_out = std::count_if(last.begin(), last.end(), [](float range) { return std::isnan(range); });
+  CHECK(left_out > 14 && left_out < 24);  // the leg with its margin is about 8 degrees wide, and 10 more on its way
   context.devices().stop();
   context.shutdown();
 }

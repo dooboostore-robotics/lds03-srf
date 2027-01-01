@@ -1,19 +1,25 @@
 #include "lds03_srf/nodes/lds03_node.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 #include "lds03_srf/lds03_sensor.hpp"
 #include "lds03_srf/lds_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/device/device_manager.hpp"
+#include "srf_engine/urdf.hpp"
 #include "srf_engine/util/strings.hpp"
 
 namespace lds03_srf {
 
 namespace {
 bool positive(double value) { return value > 0.0; }
-bool valid_box(const std::vector<double>& box) {
-  return box.empty() || (box.size() == 4 && box[0] < box[1] && box[2] < box[3]);
+bool valid_boxes(const std::vector<double>& boxes) {
+  if (boxes.size() % 4 != 0) return false;
+  for (std::size_t i = 0; i < boxes.size(); i += 4) {
+    if (!(boxes[i] < boxes[i + 1] && boxes[i + 2] < boxes[i + 3])) return false;
+  }
+  return true;
 }
 void add_value(srf_engine::msgs::DiagnosticStatus& status, std::string key, std::string value) {
   status.values.push_back(srf_engine::msgs::KeyValue{std::move(key), std::move(value)});
@@ -39,9 +45,9 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
       logger().warn("Lds03Node: could not re-register sensor '%s'", this->name().c_str());
     }
   });
-  const auto reapply = [this](const auto&) { apply_body_filter(); };
-  body_filter_ = declare_parameter<bool>("body_filter", false, nullptr, reapply);
-  body_box_ = declare_parameter<std::vector<double>>("body_box", std::vector<double>{}, valid_box, reapply);
+  const auto reapply = [this](const auto&) { apply_scan_filter(); };
+  filter_tf_ = declare_parameter<bool>("scan_filter.tf", false, nullptr, reapply);
+  filter_boxes_ = declare_parameter<std::vector<double>>("scan_filter.boxes", std::vector<double>{}, valid_boxes, reapply);
   mount_x_ = declare_parameter<double>("mount_x", 0.0, nullptr, reapply);
   const double diagnostics_period = declare_parameter<double>("diagnostics_period", 1.0, positive, [this](const double& value) {
     diagnostics_timer_.cancel();
@@ -53,7 +59,7 @@ Lds03Node::Lds03Node(srf_engine::Context& context, LdsBaseHardware& device, std:
 
   switch_topic(topic, {.parameter = "enable_scan", .warning = "SLAM · 충돌 감시 · costmap 이 라이다를 못 본다 (충돌 감시는 로봇을 세운다)"});
   sensor_ = std::make_unique<Lds03Sensor>(context, device_, resolve_name(topic), frame_id, this->name());  // 센서는 Context 로 바로 발행한다: 이름 바꾸기 (remappings) 를 여기서 푼다
-  apply_body_filter();
+  apply_scan_filter();
   diagnostics_timer_ = create_timer(diagnostics_period, [this] { publish_diagnostics(); });
   create_wall_timer(0.1, [this] {
     const bool here = there();
@@ -92,14 +98,36 @@ Lds03Node::~Lds03Node() {
   shutdown();  // 구독 · 타이머 콜백이 아래에서 지우는 멤버를 더 만지지 못하게 (Node::~Node 는 멤버가 사라진 뒤에야 끊는다)
 }
 
-void Lds03Node::apply_body_filter() {
+void Lds03Node::apply_scan_filter() {
   if (!sensor_) return;
-  const auto box = body_box_.value();
-  BodyFilter filter;
-  filter.enabled = body_filter_.value() && box.size() == 4;
+  ScanFilter filter;
+  filter.tf = filter_tf_.value();
+  filter.buffer = &buffer_;
   filter.mount_x = mount_x_.value();
-  if (box.size() == 4) filter.box = {box[0], box[1], box[2], box[3]};
-  sensor_->set_body_filter(filter);
+  const auto boxes = filter_boxes_.value();
+  for (std::size_t i = 0; i + 3 < boxes.size(); i += 4) filter.boxes.push_back({boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3]});
+  if (filter.tf && !listener_) {
+    listener_ = std::make_unique<srf_tf::TransformListener>(buffer_, *this);
+    subscribe<srf_engine::msgs::String>("robot_description", [this](const srf_engine::msgs::String& description) {
+      try {
+        std::string warnings;
+        auto shapes = std::make_shared<const std::vector<srf_tf::BodyShape>>(srf_tf::body_shapes(srf_engine::parse_urdf(description.data), context().packages(), warnings));
+        if (!warnings.empty()) logger().warn("Lds03Node: the robot's body: %s", warnings.c_str());
+        {
+          std::lock_guard<std::mutex> lock(body_mutex_);
+          body_ = std::move(shapes);
+        }
+        apply_scan_filter();
+      } catch (const std::exception& e) {
+        logger().warn("Lds03Node: robot_description: %s", e.what());
+      }
+    }, srf_engine::QOS_LATCHED);
+  }
+  {
+    std::lock_guard<std::mutex> lock(body_mutex_);
+    filter.body = body_;
+  }
+  sensor_->set_scan_filter(std::move(filter));
 }
 
 void Lds03Node::publish_diagnostics() {
@@ -114,6 +142,9 @@ void Lds03Node::publish_diagnostics() {
   } else if (scan_age > data_timeout_.value()) {
     status.level = 1;
     status.message = "scan is stale";
+  } else if (const auto waiting = sensor_->waiting(); !waiting.empty()) {
+    status.level = 1;
+    status.message = waiting;
   } else {
     status.level = 0;
     status.message = "ok";

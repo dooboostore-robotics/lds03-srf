@@ -13,18 +13,19 @@ flowchart LR
         subgraph D["Lds03Hardware"]
             DEV["reader thread"] --> PAR["LdsParser<br/>newest ring"]
         end
-        PAR --> SEN["Lds03Sensor<br/>body filter"]
+        PAR --> SEN["Lds03Sensor<br/>scan filter"]
         TIM["diagnostics<br/>timer"]
     end
     SIM["SimulatedLdsHardware"] -.-> SEN
     SEN --> OUT["scan"]
+    SEN -.->|with a filter| RAW["scan_raw"]
     TIM --> DIA["diagnostics"]
 ```
 
 | Part | Code | What it does |
 |---|---|---|
 | node | `Lds03Node` | Parameters, starts the device, registers the sensor, `diagnostics` |
-| sensor | `Lds03Sensor` | Takes a finished ring, drops returns inside `body_box`, publishes |
+| sensor | `Lds03Sensor` | Takes a finished ring, leaves out the robot itself (`ScanFilter`: TF and boxes), publishes |
 | interface | `LdsBaseHardware` | What the sensor talks to |
 | device | `Lds03Hardware` | Serial port, motor start and stop, reconnecting |
 | parser | `LdsParser` | Bytes → packets → one ring; no serial port, so it is tested alone |

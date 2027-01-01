@@ -72,7 +72,7 @@ checksum 이 틀리거나 각도의 비트 0 이 0 인 패킷은 버리고 `bad_
 | `header.frame_id` | | 파라미터 `frame_id` |
 | `angle_min` · `angle_max` · `angle_increment` | rad | 0 · 2π − 2π/360 · 2π/360 |
 | `range_min` · `range_max` | m | 0.05 · 12.0 |
-| `ranges` | m | 1° 마다 빔 360 개. 저마다 가장 가까운 샘플, 없거나 몸 빼기가 뺐으면 무한대 |
+| `ranges` | m | 1° 마다 빔 360 개. 저마다 가장 가까운 샘플, 없으면 무한대, 스캔 필터가 뺐으면 (로봇 자신) `NaN` |
 | `intensities` | | 비어 있음 |
 
 srf-engine 의 `LaserScan` 에는 ROS 2 와 달리 `time_increment` 와 `scan_time` 이 없다.

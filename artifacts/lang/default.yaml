@@ -11,5 +11,8 @@ translation:
   "lds03-srf.lds03.no_data": "no data (%1)"
   "lds03-srf.lds03.no_data_2": "no data (%s)"
   "lds03-srf.lds03.no_data_not_in_diagnostics": ": no data (not in diagnostics for 3 s)"
+  "lds03-srf.lds03.own": "seen, not used (itself)"
+  "lds03-srf.lds03.own_points": "Own body"
   "lds03-srf.lds03.scan": "Scan"
   "lds03-srf.lds03.status": "status"
+  "lds03-srf.lds03.used": "used points"

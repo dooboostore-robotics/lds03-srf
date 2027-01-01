@@ -11,5 +11,8 @@ translation:
   "lds03-srf.lds03.no_data": "데이터 없음 (%1)"
   "lds03-srf.lds03.no_data_2": "데이터 없음 (%s)"
   "lds03-srf.lds03.no_data_not_in_diagnostics": ": 데이터 없음 (3초 동안 diagnostics에 없다)"
+  "lds03-srf.lds03.own": "안 쓰는 점 (제 몸)"
+  "lds03-srf.lds03.own_points": "제 몸 점"
   "lds03-srf.lds03.scan": "스캔"
   "lds03-srf.lds03.status": "상태"
+  "lds03-srf.lds03.used": "쓰는 점"

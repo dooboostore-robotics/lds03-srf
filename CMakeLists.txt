@@ -20,6 +20,18 @@ if(NOT TARGET srf_engine::srf_engine)
   endif()
 endif()
 
+# srf_tf::srf_tf (where the robot's own body is, for scan_filter.tf): from the parent project, or a srf-tf checkout next to this repo.
+if(NOT TARGET srf_tf::srf_tf)
+  set(SRF_TF_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../srf-tf" CACHE PATH "srf-tf checkout (fetched from GitHub when missing)")
+  if(EXISTS "${SRF_TF_DIR}/CMakeLists.txt")
+    add_subdirectory(${SRF_TF_DIR} srf_tf_build)
+  else()
+    include(FetchContent)
+    FetchContent_Declare(srf_tf GIT_REPOSITORY https://github.com/dooboostore-robotics/srf-tf.git GIT_TAG main GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(srf_tf)
+  endif()
+endif()
+
 option(LDS03_SRF_BUILD_TESTS "Build lds03_srf tests" ${PROJECT_IS_TOP_LEVEL})
 
 # LDS-03 device (serial driver + pure packet parser) and the LaserScan sensor node.
@@ -29,7 +41,7 @@ add_library(lds03_srf STATIC
   src/nodes/lds03_node.cpp)
 add_library(lds03_srf::lds03_srf ALIAS lds03_srf)
 target_include_directories(lds03_srf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(lds03_srf PUBLIC srf_engine::srf_engine)
+target_link_libraries(lds03_srf PUBLIC srf_engine::srf_engine srf_tf::srf_tf)
 
 if(LDS03_SRF_BUILD_TESTS)
   get_target_property(SRF_ENGINE_SOURCE_DIR srf_engine SOURCE_DIR)  # the engine's test framework (srf-engine/tests)

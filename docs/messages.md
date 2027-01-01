@@ -72,7 +72,7 @@ A packet with a wrong checksum, or an angle whose bit 0 is 0, is dropped and cou
 | `header.frame_id` | | parameter `frame_id` |
 | `angle_min` · `angle_max` · `angle_increment` | rad | 0 · 2π − 2π/360 · 2π/360 |
 | `range_min` · `range_max` | m | 0.05 · 12.0 |
-| `ranges` | m | 360 beams of 1°; the nearest sample in each, infinity when there is none or the body filter dropped it |
+| `ranges` | m | 360 beams of 1°; the nearest sample in each, infinity when there is none, `NaN` when the scan filter left it out (the robot itself) |
 | `intensities` | | empty |
 
 srf-engine's `LaserScan` has no `time_increment` and no `scan_time`, unlike ROS 2's.
