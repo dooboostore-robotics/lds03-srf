@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Breaking**: the headers are in the folders that all drivers have: `lds_base_hardware.hpp`, `lds03_hardware.hpp` are in `lds03_srf/hardware/`, `lds03_sensor.hpp` is in `lds03_srf/devices/sensor/`. The stand-in of the simulator is in `lds03_srf/simulator/hardware/`. Classes are unchanged.
+- The texts of the viewer plugins are in `configs/lang/` (were in `artifacts/lang/`). A plugin gives the folder to the viewer (`add_lang` of srf-viz), so they are read at start and not built in.
 - **Breaking**: `body_filter` and `body_box` are `scan_filter.boxes` now: any number of areas, none is off.
 - **Breaking**: a beam that the filter leaves out is `NaN` ("no measurement", REP 117) and no longer infinity: a costmap took it for free space and forgot what stands behind.
 - Qt: the switch Scan above the 2D and 3D views comes from this plugin, as in the web.

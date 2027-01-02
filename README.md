@@ -178,7 +178,7 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 Add the library to your build as in [Getting started › 7](#7-use-it-in-your-project), then create the node:
 
 ```cpp
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "srf_engine/device/device_manager.hpp"  // context.devices()
 
@@ -202,7 +202,7 @@ With a filter the beams that are left out are `NaN` in `scan` ("no measurement",
 Run-time changes go through the node's standard parameter services (`<name>/set_parameters`, e.g. from the web viewer's parameter panel). Example for a TurtleBot3 Waffle Pi:
 
 ```cpp
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
@@ -257,7 +257,7 @@ This repo's own `CMakeLists.txt` also ends with `add_subdirectory(viz)`, which b
 
 Implement `lds03_srf::LdsBaseHardware` with your simulator's ray caster and hand a reference to the same `Lds03Node` (`Lds03Node node(context, my_sim_lidar);` — borrowed, not owned). The rest of the robot code can't tell the difference.
 
-`simulator/` has such a lidar for [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator): `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/simulated_lds_hardware.hpp`), a simulator plugin that reads the robot's `LidarMount`.
+`simulator/` has such a lidar for [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator): `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/hardware/simulated_lds_hardware.hpp`), a simulator plugin that reads the robot's `LidarMount`.
 
 ```cmake
 add_subdirectory(<path>/lds03-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_simulator)  # after srf-simulator
@@ -279,8 +279,8 @@ Not measured yet on a robot: CPU load, the rate reached, the delay from the meas
 ## Layout
 
 ```
-include/lds03_srf/   nodes/lds03_node.hpp  lds_base_hardware.hpp  lds03_hardware.hpp  lds03_sensor.hpp
-src/                 nodes/lds03_node.cpp  lds03_hardware.cpp  lds03_sensor.cpp
+include/lds03_srf/   nodes/lds03_node.hpp  hardware/lds_base_hardware.hpp  hardware/lds03_hardware.hpp  devices/sensor/lds03_sensor.hpp
+src/                 nodes/lds03_node.cpp  hardware/lds03_hardware.cpp  devices/sensor/lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 docs/                architecture.md  messages.md

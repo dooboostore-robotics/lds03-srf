@@ -15,6 +15,7 @@ Lds03TuiPlugin::Lds03TuiPlugin(std::string status_name, std::string menu_key)
 Lds03TuiPlugin::~Lds03TuiPlugin() = default;
 
 void Lds03TuiPlugin::install(srf_viz::tui::App& app) {
+  app.add_lang(LDS03_SRF_LANG);
   status_ = std::make_unique<srf_viz::core::DeviceStatus>(app.store(), status_name_);
   const srf_viz::core::DeviceStatus& status = *status_;
   app.navigator().route("lds03", [&status](const srf_viz::core::Params&) { return std::make_unique<Lds03Page>(status); });

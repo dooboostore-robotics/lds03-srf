@@ -36,8 +36,8 @@ option(LDS03_SRF_BUILD_TESTS "Build lds03_srf tests" ${PROJECT_IS_TOP_LEVEL})
 
 # LDS-03 device (serial driver + pure packet parser) and the LaserScan sensor node.
 add_library(lds03_srf STATIC
-  src/lds03_hardware.cpp
-  src/lds03_sensor.cpp
+  src/hardware/lds03_hardware.cpp
+  src/devices/sensor/lds03_sensor.cpp
   src/nodes/lds03_node.cpp)
 add_library(lds03_srf::lds03_srf ALIAS lds03_srf)
 target_include_directories(lds03_srf PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

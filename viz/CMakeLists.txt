@@ -5,6 +5,8 @@
 #
 # core/  — Qt · 터미널이 같이 쓰는 화면과 상관없는 모델 · 글 규칙 (lds03_srf::viz_core)
 # qt/    — Qt 패널 (lds03_srf::viz_qt)   web/ — 웹 패널 (lds03_srf::viz_web)   tui/ — 터미널 화면 (lds03_srf::viz_tui)   tests/ — 시험
+add_compile_definitions(LDS03_SRF_LANG="${CMAKE_CURRENT_SOURCE_DIR}/../configs/lang")  # the texts: a plugin gives this folder to host.add_lang
+
 if(TARGET srf_viz::core AND NOT TARGET lds03_srf_viz_core)
   add_library(lds03_srf_viz_core STATIC core/lds03_report.cpp)
   add_library(lds03_srf::viz_core ALIAS lds03_srf_viz_core)
@@ -44,5 +46,3 @@ if(TARGET srf_viz::tui AND TARGET lds03_srf_viz_core AND NOT TARGET lds03_srf_vi
     add_test(NAME lds03_srf_viz_tests COMMAND lds03_srf_viz_tests)
   endif()
 endif()
-
-srf_engine_translations(lds03_srf_viz_core lds03_srf_viz_qt lds03_srf_viz_web)  # ../artifacts/lang

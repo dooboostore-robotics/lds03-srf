@@ -1,4 +1,4 @@
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 
 #include <poll.h>
 #include <unistd.h>

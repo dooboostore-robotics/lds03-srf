@@ -4,7 +4,7 @@
 #include <string>
 #include <thread>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "srf_engine/context.hpp"
 #include "srf_engine/device/device_manager.hpp"

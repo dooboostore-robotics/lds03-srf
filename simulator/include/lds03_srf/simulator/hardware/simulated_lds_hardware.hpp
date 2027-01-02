@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "srf_simulator/mounts/lidar_mount.hpp"
 #include "srf_simulator/sim_plugin.hpp"
 

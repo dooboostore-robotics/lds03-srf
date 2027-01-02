@@ -178,7 +178,7 @@ target_link_libraries(my_robot PRIVATE lds03_srf::lds03_srf)
 [시작하기 › 7](#7-내-프로젝트에서-사용하기) 처럼 라이브러리를 빌드에 추가한 뒤 노드를 만든다:
 
 ```cpp
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 #include "srf_engine/device/device_manager.hpp"  // context.devices()
 
@@ -202,7 +202,7 @@ context.devices().start();
 실행 중 변경은 노드의 표준 파라미터 서비스(`<name>/set_parameters`, 예를 들어 웹 뷰어의 파라미터 패널)로 한다. TurtleBot3 Waffle Pi 예시:
 
 ```cpp
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 #include "lds03_srf/nodes/lds03_node.hpp"
 
 lds03_srf::Lds03Node lidar(context, std::make_unique<lds03_srf::Lds03Hardware>(""), "lds03",
@@ -257,7 +257,7 @@ target_link_libraries(my_viz_web PRIVATE lds03_srf::viz_web)   # 또는 lds03_sr
 
 시뮬레이터의 ray caster 로 `lds03_srf::LdsBaseHardware` 를 구현하고, 그 참조를 같은 `Lds03Node` 에 넘긴다 (`Lds03Node node(context, my_sim_lidar);` — 빌려 쓰는 것이지 소유하지 않음). 나머지 로봇 코드는 차이를 알 수 없다.
 
-`simulator/` 에 [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) 용으로 그런 라이다가 있다: `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/simulated_lds_hardware.hpp`), 로봇의 `LidarMount` 를 읽는 시뮬레이터 플러그인이다.
+`simulator/` 에 [srf-simulator](https://github.com/dooboostore-robotics/srf-simulator) 용으로 그런 라이다가 있다: `lds03_srf::simulator::SimulatedLdsHardware` (`lds03_srf/simulator/hardware/simulated_lds_hardware.hpp`), 로봇의 `LidarMount` 를 읽는 시뮬레이터 플러그인이다.
 
 ```cmake
 add_subdirectory(<path>/lds03-srf/simulator ${CMAKE_CURRENT_BINARY_DIR}/lds03_srf_simulator)  # srf-simulator 뒤에
@@ -279,8 +279,8 @@ target_link_libraries(my_simulator PRIVATE lds03_srf::simulator)
 ## 디렉터리 구조
 
 ```
-include/lds03_srf/   nodes/lds03_node.hpp  lds_base_hardware.hpp  lds03_hardware.hpp  lds03_sensor.hpp
-src/                 nodes/lds03_node.cpp  lds03_hardware.cpp  lds03_sensor.cpp
+include/lds03_srf/   nodes/lds03_node.hpp  hardware/lds_base_hardware.hpp  hardware/lds03_hardware.hpp  devices/sensor/lds03_sensor.hpp
+src/                 nodes/lds03_node.cpp  hardware/lds03_hardware.cpp  devices/sensor/lds03_sensor.cpp
 tests/               test_lds03_parser.cpp  test_lds03_node.cpp
 udev/                99-tb3-lidar.rules
 docs/                architecture.md  messages.md

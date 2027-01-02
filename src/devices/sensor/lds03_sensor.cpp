@@ -1,4 +1,4 @@
-#include "lds03_srf/lds03_sensor.hpp"
+#include "lds03_srf/devices/sensor/lds03_sensor.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "srf_engine/math.hpp"
 #include "srf_engine/qos.hpp"
 

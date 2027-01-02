@@ -3,8 +3,8 @@
 #include <stdexcept>
 #include <utility>
 
-#include "lds03_srf/lds03_sensor.hpp"
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/devices/sensor/lds03_sensor.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/device/device_manager.hpp"
 #include "srf_engine/urdf.hpp"

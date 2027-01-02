@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "lds03_srf/lds03_hardware.hpp"
+#include "lds03_srf/hardware/lds03_hardware.hpp"
 #include "test_framework.hpp"
 
 namespace {

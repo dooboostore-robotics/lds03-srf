@@ -1,4 +1,4 @@
-#include "lds03_srf/simulator/simulated_lds_hardware.hpp"
+#include "lds03_srf/simulator/hardware/simulated_lds_hardware.hpp"
 
 #include <cmath>
 #include <cstdio>

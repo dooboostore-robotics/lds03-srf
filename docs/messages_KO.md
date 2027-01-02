@@ -2,7 +2,7 @@
 
 # 시리얼 패킷
 
-> **요약**: LDS-03 과 `Lds03Hardware` 사이의 USB 시리얼 포트로 오가는 것 (230400 baud, 데이터 8 비트, 숫자는 낮은 바이트부터) 과, 그것이 `sensor_msgs/LaserScan` 이 되는 방법. `src/lds03_hardware.cpp` 의 `LdsParser` 가 읽는 대로 적었다.
+> **요약**: LDS-03 과 `Lds03Hardware` 사이의 USB 시리얼 포트로 오가는 것 (230400 baud, 데이터 8 비트, 숫자는 낮은 바이트부터) 과, 그것이 `sensor_msgs/LaserScan` 이 되는 방법. `src/hardware/lds03_hardware.cpp` 의 `LdsParser` 가 읽는 대로 적었다.
 
 ```mermaid
 classDiagram

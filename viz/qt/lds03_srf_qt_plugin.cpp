@@ -85,6 +85,7 @@ Lds03QtPlugin::Lds03QtPlugin(std::string status_name)
       state_(std::make_shared<State>()) {}
 
 void Lds03QtPlugin::initialize(srf_viz::qt::VizHost& host) {
+  host.add_lang(LDS03_SRF_LANG);
   host_ = &host;
   host.add_display_tool("scan");
   host.model().node().subscribe<srf_engine::msgs::DiagnosticArray>(

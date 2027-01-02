@@ -13,7 +13,7 @@
 
 #include "srf_engine/msgs.hpp"
 
-#include "lds03_srf/lds_base_hardware.hpp"
+#include "lds03_srf/hardware/lds_base_hardware.hpp"
 
 namespace lds03_srf {
 
